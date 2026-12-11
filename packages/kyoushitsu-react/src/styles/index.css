@@ -6,8 +6,8 @@
   --color-foreground: var(--color-text);
   --color-card: var(--color-surface);
   --color-card-foreground: var(--color-text);
-  --color-primary: var(--color-accent);
-  --color-primary-foreground: var(--color-on-accent);
+  --color-primary: var(--color-action);
+  --color-primary-foreground: var(--color-on-action);
   --color-muted: var(--color-surface-muted);
   --color-muted-foreground: var(--color-text-muted);
   --color-input: var(--color-border-strong);
@@ -63,11 +63,12 @@ body {
 .home .home-masthead h1 {
   margin: 0;
   min-width: 0;
-  font-family: inherit;
+  font-family: var(--font-body);
   font-size: var(--type-label-size);
   font-weight: 600;
   line-height: inherit;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 .home .home-invitation {
   grid-area: invitation;
@@ -84,17 +85,26 @@ body {
 }
 .home .floor-overline {
   margin: 0;
-  max-width: 8em;
+  max-width: 9em;
   font-family: var(--font-display);
-  font-size: clamp(40px, 4.1vw, 52px);
-  font-weight: 500;
-  line-height: 1.42;
-  letter-spacing: 0.025em;
+  font-size: clamp(38px, 4.4vw, 60px);
+  font-weight: 400;
+  line-height: 1.16;
+  letter-spacing: -0.015em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
 .home .floor-overline > span {
   display: block;
+}
+.home .floor-overline > span:first-child {
+  font-family: var(--font-body);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.home .floor-overline > span:not(:first-child) {
+  font-family: var(--font-display);
+  font-weight: 400;
 }
 .home .floor-marker {
   display: flex;
@@ -112,12 +122,14 @@ body {
   flex-shrink: 0;
   max-width: 8ch;
   overflow-wrap: anywhere;
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  color: var(--color-accent);
-  font-weight: 700;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--primitive-radius-pill);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
 }
 h1 {
   margin: var(--space-5) 0;
@@ -152,7 +164,7 @@ h1 {
 .home .entry-choices > [data-slot="card"] {
   padding: var(--space-6);
   border-radius: var(--radius-lg);
-  box-shadow: 0 12px 32px color-mix(in srgb, var(--color-accent) 8%, transparent);
+  box-shadow: none;
 }
 .home .entry-form {
   gap: var(--space-5);
@@ -165,9 +177,10 @@ h1 {
 }
 .home .card-kicker {
   margin: 0;
+  color: var(--color-text-muted);
   font-size: var(--type-label-size);
   font-weight: 600;
-  letter-spacing: 0.025em;
+  letter-spacing: 0.02em;
 }
 .home .card-heading h2 {
   margin: 0;
@@ -187,8 +200,9 @@ h1 {
   color: var(--color-text);
   font-family: var(--font-display);
   font-size: var(--type-title-size);
-  font-weight: 500;
-  line-height: 1.5;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
 }
 .home .entry-choices > .entry-create-card {
   background: color-mix(in srgb, var(--color-surface) 40%, var(--color-canvas));
@@ -300,8 +314,14 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-5);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--color-border);
+  margin: var(--space-5) calc(-1 * var(--space-6)) calc(-1 * var(--space-5));
+  padding: var(--space-5) var(--space-6);
+  border-top: 0;
+  background: var(--color-text);
+  color: var(--color-canvas);
+}
+.home .home-footer .floor-privacy {
+  color: color-mix(in srgb, var(--color-canvas) 72%, transparent);
 }
 .home [data-slot="input"] {
   transition: border-color var(--duration-fast) var(--ease-standard), background-color
@@ -320,14 +340,12 @@ h1 {
   outline-offset: var(--focus-outline-offset);
 }
 .home .entry-primary-action {
-  box-shadow: 0 3px 8px color-mix(in srgb, var(--color-accent) 12%, transparent);
+  border-radius: var(--primitive-radius-pill);
+  box-shadow: none;
 }
 @media (hover: hover) and (pointer: fine) {
   .home [data-slot="input"]:enabled:hover:not(:focus) {
-    border-color: var(--color-accent);
-  }
-  .home .entry-primary-action:enabled:hover {
-    box-shadow: 0 5px 14px color-mix(in srgb, var(--color-accent) 18%, transparent);
+    border-color: var(--color-border-strong);
   }
 }
 .home .entry-primary-action:enabled:active {
@@ -374,7 +392,9 @@ h1 {
   margin: var(--space-2) 0;
   font-size: var(--type-title-size);
   font-family: var(--font-display);
+  font-weight: 500;
   line-height: var(--line-height-compact);
+  letter-spacing: -0.01em;
 }
 .card-heading p:not(.card-kicker) {
   color: var(--color-text-muted);
@@ -452,6 +472,8 @@ a {
     align-items: flex-start;
     flex-direction: column;
     gap: var(--space-3);
+    margin-inline: calc(-1 * var(--space-5));
+    padding-inline: var(--space-5);
   }
   .home .home-architecture {
     display: none;
@@ -2333,4 +2355,284 @@ a {
   .room-cinema .room-chat-form > [role="alert"] {
     grid-column: 1 / -1;
   }
+}
+
+/* ==========================================================================
+   Night surface · room workspace
+   Linear-derived structure: near-black canvas, hairline panels, one warm
+   accent. This layer sits after the legacy rules and is removed/merged when
+   the room contract is re-accepted.
+   ========================================================================== */
+
+.room-page {
+  background: radial-gradient(1200px 600px at 18% -10%, rgb(215 164 94 / 7%), transparent 60%),
+    var(--color-canvas);
+}
+
+/* App bar ---------------------------------------------------------------- */
+.room-topbar {
+  align-items: center;
+  max-width: none;
+  margin: 0 0 var(--space-3);
+  padding: 0 0 var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+.room-topbar h1 {
+  font-family: var(--font-body);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+.room-topbar p,
+.room-connection {
+  font-size: 12px;
+  letter-spacing: 0.01em;
+}
+.room-connection::before {
+  width: 7px;
+  height: 7px;
+  border: 0;
+  background: var(--color-text-subtle);
+}
+.room-connection.is-connected::before {
+  background: #3fb950;
+  box-shadow: 0 0 0 3px rgb(63 185 80 / 16%);
+}
+
+/* Panels ----------------------------------------------------------------- */
+.room-page [data-slot="card"] {
+  border-color: var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: none;
+}
+.room-main h2,
+.room-side h2,
+.room-queue-panel > h2 {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.room-grid {
+  gap: 12px;
+}
+
+/* Stage ------------------------------------------------------------------ */
+.room-current {
+  min-height: 0;
+  border-color: var(--color-border) !important;
+  background: var(--color-surface) !important;
+  color: var(--color-text) !important;
+  padding: 12px;
+}
+.room-current > .card-kicker {
+  color: var(--color-accent);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.room-current > h2 {
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.room-current p,
+.room-current-empty p {
+  color: var(--color-text-muted);
+}
+.room-current-empty {
+  background: radial-gradient(680px 320px at 50% 30%, rgb(215 164 94 / 8%), transparent 70%),
+    var(--color-surface) !important;
+}
+.room-current > button {
+  border-color: var(--color-border-strong);
+  color: var(--color-text-muted);
+}
+.room-current > button:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+.room-projection-mark {
+  color: var(--color-text-subtle);
+}
+
+/* Queue ------------------------------------------------------------------ */
+.room-queue-panel {
+  padding: 16px;
+}
+.room-queue .room-row {
+  border-bottom: 1px solid var(--color-border);
+  padding: 10px 0;
+}
+.room-queue .room-row:last-child {
+  border-bottom: 0;
+}
+.room-queue .room-row.is-current {
+  border-left: 2px solid var(--color-accent);
+  background: var(--color-surface-muted);
+  border-radius: 0 8px 8px 0;
+  padding-left: 10px;
+}
+.room-queue .room-row strong {
+  font-size: 13px;
+  font-weight: 500;
+}
+.room-queue .room-row small {
+  color: var(--color-text-subtle);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+.room-queue-empty {
+  color: var(--color-text-subtle);
+  font-size: 13px;
+}
+
+/* Chat dock -------------------------------------------------------------- */
+.room-chat-rail {
+  border-color: var(--color-border) !important;
+  background: var(--color-surface) !important;
+}
+.room-chat-panel {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 12px !important;
+}
+.room-feed {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.room-feed li {
+  padding: 5px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
+}
+.room-feed li:last-child {
+  border-bottom: 0;
+}
+.room-feed strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+.room-feed small {
+  color: var(--color-accent);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+.room-chat-form {
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+.room-chat-form label {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.room-chat-actions {
+  gap: 8px;
+}
+
+/* Dialog ----------------------------------------------------------------- */
+.room-controls-dialog {
+  color: var(--color-text);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 16px;
+  background: var(--color-surface);
+  box-shadow: 0 32px 96px rgb(0 0 0 / 72%);
+}
+.room-controls-dialog::backdrop {
+  background: rgb(1 1 2 / 72%);
+  backdrop-filter: blur(3px);
+}
+.room-controls-dialog-header {
+  border-bottom: 1px solid var(--color-border);
+}
+.room-controls-nav {
+  border-right: 1px solid var(--color-border);
+  background: var(--color-canvas);
+}
+.room-controls-nav button[aria-current="page"] {
+  background: var(--color-surface-muted);
+}
+
+/* Composer, inputs ------------------------------------------------------- */
+.room-page [data-slot="input"] {
+  background: var(--color-surface-raised);
+}
+
+/* Presence summary ------------------------------------------------------- */
+.room-presence {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.room-presence-faces {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.room-presence-faces li {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-left: -6px;
+  border: 1px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+.room-presence-faces li:first-child {
+  margin-left: 0;
+}
+.room-presence-faces li[data-role="buchou"] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.room-dock-attendance .room-attendance-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.room-dock-attendance .room-attendance-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface-raised);
+  font-size: 12px;
+}
+.room-dock-attendance .room-attendance-list li[data-role="buchou"] {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-border));
+}
+.room-dock-attendance .room-member-role {
+  color: var(--color-text-subtle);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+/* Scrollbars ------------------------------------------------------------- */
+.room-page *,
+.room-controls-dialog * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
 }

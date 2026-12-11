@@ -40,6 +40,15 @@ export function RoomContents({ room }: { room: RoomRuntime }) {
     setCinemaMode(false)
   }, [current?.id])
 
+  // Night surface is scoped to the room workspace so body portals inherit it too.
+  useEffect(() => {
+    const root = document.documentElement
+    root.dataset.surface = "night"
+    return () => {
+      delete root.dataset.surface
+    }
+  }, [])
+
   useEffect(() => {
     if (copyState !== "copied") return
     const timer = window.setTimeout(() => setCopyState("idle"), 4000)
@@ -109,6 +118,19 @@ export function RoomContents({ room }: { room: RoomRuntime }) {
             {t("roomInfoStatus")}: {roomConnectionLabel(state.connection)}
           </p>
         </div>
+        {entered && (
+          <div className="room-presence">
+            <span className="sr-only">{t("shusseki")}</span>
+            <span className="room-presence-count">{state.members.length}</span>
+            <ul className="room-presence-faces" aria-hidden="true">
+              {state.members.slice(0, 5).map((member) => (
+                <li key={member.id} data-role={member.yakuwari}>
+                  {member.nickname.slice(0, 1)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {!entered && (
           <div className="room-actions">
             <a href="/">{t("backHome")}</a>
@@ -237,9 +259,9 @@ export function RoomContents({ room }: { room: RoomRuntime }) {
                 <h2>
                   {t("shusseki")} · {state.members.length}
                 </h2>
-                <ul className="room-list">
+                <ul className="room-list room-attendance-list">
                   {state.members.map((member) => (
-                    <li key={member.id}>
+                    <li key={member.id} data-role={member.yakuwari}>
                       <span className="room-member-name">{member.nickname}</span>
                       <span className="room-member-role">
                         {member.yakuwari === "buchou" ? t("buchouRole") : t("memberYakuwari")}
