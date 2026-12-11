@@ -3,6 +3,13 @@ import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 
+const housouProxy = {
+  "^/api(?:/|$)": {
+    target: process.env.HOUSOU_PROXY_TARGET ?? "http://127.0.0.1:3000",
+    ws: true,
+  },
+}
+
 export default defineConfig({
   envDir: process.env.HOUKAGO_ISOLATED_PREVIEW === "1" ? false : undefined,
   plugins: [
@@ -32,12 +39,9 @@ export default defineConfig({
     host: "0.0.0.0",
     port: 5173,
     strictPort: true,
-    proxy: {
-      "^/api(?:/|$)": {
-        target: process.env.HOUSOU_PROXY_TARGET ?? "http://127.0.0.1:3000",
-        ws: true,
-      },
-    },
+    proxy: housouProxy,
     watch: { usePolling: true, interval: 300 },
   },
+  // Production preview keeps the same same-origin /api contract as dev.
+  preview: { proxy: housouProxy },
 })
