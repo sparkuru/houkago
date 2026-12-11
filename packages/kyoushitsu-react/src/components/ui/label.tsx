@@ -10,7 +10,7 @@ export function Label({
     <label
       htmlFor={htmlFor}
       data-slot="label"
-      className={cn("block text-sm font-medium", className)}
+      className={cn("block text-sm font-medium text-[var(--color-text-muted)]", className)}
       {...props}
     >
       {children}
