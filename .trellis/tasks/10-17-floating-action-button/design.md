@@ -1,5 +1,52 @@
 # 悬浮按钮与快捷菜单技术设计
 
+## 2026-11-07 房间控制后续方向
+
+### 用户复评：侧边导航
+
+用户进一步要求以 sidebar 重做房间控制，目标是让配置项易于理解和操作。
+桌面采用侧边导航，移动端采用顶部导航，分为概览、访问与权限、成员；访客
+只展示概览与成员。待审数量显示在成员入口。导航切换保留未提交表单草稿，
+房间状态、权限、在线和历史成员、审批及名册均仍可访问。为入室方式与权限
+方案显示基于现有行为的说明，密码模式明确说明当前新成员无法凭密码加入。
+保留原生 dialog、焦点回归、Escape 和 RoomRuntime 的服务端权威语义。
+
+用户复评排版后，控制窗口采用项目正文无衬线字体，缩减标题与状态字重，统一
+页面标题、辅助说明和表单行层级。概览摘要改为平面信息与横向状态，窄屏权限
+改为纵向整行；成员表的表头与对应数据对齐。视觉简化不移除状态、权限、
+成员或操作，也不改变设置的服务端行为。
+
+### 参考现有产品调整设置行与成员列表
+
+用户要求去掉窗口页眉房间名称，并检索参考改善「访问与权限」「成员」排版。
+参考 [Linear 设置与成员页](https://linear.app/changelog/2024-12-18-personalized-sidebar)
+的主题分区、成员数据列，以及 [GitHub 成员与权限界面示例](https://www.northbase.design/systems/github/permissions)
+的成员信息/操作组织，结合项目尺寸和 Warm Club 色彩：收敛内容行宽；桌面将入室方式
+说明与控件并列、窄屏纵向排列；成员数量紧贴标题，并说明在线记录与成员名册的区别。
+保留可访问名称、服务端状态、权限预设、审批和名册操作。
+
+### 控制中心深度重构
+
+用户要求重新组织三个页面并将成员区改为清晰的块，同时保持真实能力和服务端
+权威。窗口按当前内容自适应高度，桌面保留侧栏、手机使用底部 sheet 与顶部导航；
+概览的待审申请仅在有真实申请时可跳转到成员页。成员按在线、历史、申请和名册
+区分，以低对比表面减少横线；申请置于成员页前部，空历史说明记录来源。
+
+入室方式保留本地草稿，仅变更时显示保存与未保存提示；成功、权限更新和申请
+处理的成功反馈必须由匹配的服务端回包确认，断连/拒绝不能报告成功。为此，
+`RoomState.commandConfirmation` 记录本地确认序号，不改变网络协议。权限预设与
+明细仍使用原来的服务端快照；细粒度修改可形成自定义状态。移除成员继续使用
+原有原生确认及 HTTP 结果，不伪造名册更新。保留原生 select 的系统键盘与选项
+行为，不引入新的依赖或仿制列表框。
+
+用户选择参考 Linear 设置分区与 Figma 紧凑分享面板，继续沿用 Warm Club。
+将原有宽双栏改为较窄单列：房间摘要、房主设置、成员依次排列，减少嵌套边框；
+入室设置、权限方案、权限明细和成员治理仍保持原有操作与服务端权威状态。
+访客保留房间摘要、在线/历史成员和只读权限；原生 dialog、焦点返回、Escape、
+移动端滚动与安全区契约不变。参考：
+[Linear 设置](https://linear.app/changelog/2024-12-18-personalized-sidebar)、
+[Figma 分享面板](https://static.figma.com/uploads/728954811e359aaa70f61166f393b02de3cadc41?tc=701TL00000CtSeHYAV)。
+
 ## Ownership and boundaries
 
 The deliverable is a presentation-only refinement of the existing React room
@@ -127,6 +174,14 @@ room dialog / home navigation / copy feedback
 
 The component never writes room truth. Position storage is the only local
 side-effect and remains the existing versioned preference.
+
+## Room permissions refinement
+
+Present custom permissions as the fourth option beside the three presets.
+Custom remains derived from the server-confirmed permission combination;
+activating its option focuses the editable details without sending a command.
+Use concise inline descriptions, retaining the owner-only restriction on queue
+reordering and clearing. Arrange the options in two columns on small screens.
 
 ## Compatibility and rollback
 

@@ -72,6 +72,7 @@ export type RoomState = {
   chat: readonly ChatLine[]
   notice: string | null
   command: string | null
+  commandConfirmation: { kind: PendingReply["kind"]; revision: number } | null
   error: string | null
 }
 
@@ -96,6 +97,7 @@ const initialState: RoomState = {
   chat: [],
   notice: null,
   command: null,
+  commandConfirmation: null,
   error: null,
 }
 
@@ -114,6 +116,7 @@ export class RoomRuntime {
   private abort = new AbortController()
   private disposed = false
   private pendingReply: PendingReply | null = null
+  private confirmationRevision = 0
   private commandController: AbortController | null = null
   private player: PlayerHandle | null = null
   private playbackController = createShinkouController({
@@ -173,7 +176,7 @@ export class RoomRuntime {
       onAfterMessage: (message) => {
         this.playbackController.handleRemote(message)
         if (message.senderId === "server" && this.matchesPendingReply(message))
-          this.clearCommandPending()
+          this.clearCommandPending(this.pendingReply?.kind)
         if (message.type === "KEIHOU") {
           this.clearCommandPending()
           this.update({ error: message.payload.message })
@@ -225,11 +228,18 @@ export class RoomRuntime {
     this.state = { ...this.state, ...next }
     for (const listener of this.listeners) listener()
   }
-  private clearCommandPending() {
+  private clearCommandPending(confirmed?: PendingReply["kind"]) {
     this.pendingReply = null
     this.commandController?.abort()
     this.commandController = null
-    if (this.state.command) this.update({ command: null })
+    if (this.state.command) {
+      this.update({
+        command: null,
+        ...(confirmed
+          ? { commandConfirmation: { kind: confirmed, revision: ++this.confirmationRevision } }
+          : {}),
+      })
+    }
   }
   private matchesPendingReply(message: KousokuMessage): boolean {
     const reply = this.pendingReply

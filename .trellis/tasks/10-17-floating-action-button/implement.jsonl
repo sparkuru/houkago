@@ -7,3 +7,4 @@
 {"file": ".trellis/spec/trellis-plus/validation.md", "reason": "Desktop/mobile Playwright and submit-ready validation contract."}
 {"file": ".trellis/spec/frontend/component-guidelines.md", "reason": "React component, token, target, and focus conventions."}
 {"file": ".trellis/spec/houkago-kyoushitsu-react/frontend/room-runtime.md", "reason": "Existing launcher, room presentation, and interaction invariants."}
+{"file": ".trellis/tasks/10-17-floating-action-button/design.md", "reason": "Approved sidebar navigation and interaction decisions"}

@@ -184,13 +184,18 @@ export function RoomSpeedDial({
     let measureFrame: number | null = null
     const measureMenu = () => {
       const menuWidth = menu.getBoundingClientRect().width
+      const menuStyle = window.getComputedStyle(menu)
+      const paddingLeft = Number.parseFloat(menuStyle.paddingLeft) || 0
+      const paddingRight = Number.parseFloat(menuStyle.paddingRight) || 0
       const leftInset = Math.max(ROOM_FLOATING_POSITION_INSET, bounds.safeArea?.left ?? 0)
       const rightInset = Math.max(ROOM_FLOATING_POSITION_INSET, bounds.safeArea?.right ?? 0)
       const preferredLeft =
-        effectivePosition.x < 0.3 ? pixels.left : pixels.left + bounds.elementWidth - menuWidth
+        effectivePosition.x < 0.3
+          ? pixels.left - paddingLeft
+          : pixels.left + bounds.elementWidth - menuWidth + paddingRight
       const menuLeft = Math.max(
-        leftInset,
-        Math.min(preferredLeft, bounds.viewportWidth - rightInset - menuWidth),
+        leftInset - paddingLeft,
+        Math.min(preferredLeft, bounds.viewportWidth - rightInset - menuWidth + paddingRight),
       )
       const nextMenuLeftOffset = menuLeft - pixels.left
       setMenuLeftOffset((previous) =>

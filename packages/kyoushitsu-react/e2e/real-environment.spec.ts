@@ -79,6 +79,7 @@ async function controls(page: Page) {
     .click()
   const dialog = page.getByRole("dialog", { name: "房间控制" })
   await expect(dialog).toBeVisible()
+  await dialog.getByRole("button", { name: "访问与权限" }).click()
   return dialog
 }
 
@@ -259,6 +260,7 @@ test("real backend admission, permissions, queue, chat and document reconnect", 
     const dialog = await controls(host)
     await dialog.getByLabel("入室方式").selectOption("approval")
     await dialog.getByRole("button", { name: "保存入室方式" }).click()
+    await dialog.getByRole("button", { name: "概览" }).click()
     await expect(dialog.getByText("方式", { exact: true }).locator("..").locator("dd")).toHaveText(
       "审批",
     )
@@ -278,6 +280,7 @@ test("real backend admission, permissions, queue, chat and document reconnect", 
     await expect(guest.getByText("正在等待部長承认…")).toBeVisible()
     expect(protectedReads).toEqual([])
     await expect.poll(() => guestEvents.admissions.includes("waiting")).toBe(true)
+    await dialog.getByRole("button", { name: /成员/ }).click()
     await dialog.getByRole("button", { name: "承认", exact: true }).click()
     await expect(guest.getByRole("heading", { name: "聊天室" })).toBeVisible()
     await expect.poll(() => guestEvents.admissions.includes("entered")).toBe(true)

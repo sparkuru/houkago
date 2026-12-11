@@ -296,17 +296,26 @@ describe("React room runtime", () => {
     await Bun.sleep(0)
     host.runtime.setAdmission("approval")
     expect(host.runtime.getSnapshot().command).toBe("admission")
+    expect(host.runtime.getSnapshot().commandConfirmation).toBeNull()
     host.server("BANGUMI", { enmoku: [] })
     host.server("KENGEN", { chat: true, playlist: false, playback: false })
     expect(host.runtime.getSnapshot().command).toBe("admission")
     host.server("NYUUSHITSU", { ...entered, mode: "approval" })
     expect(host.runtime.getSnapshot().command).toBeNull()
+    expect(host.runtime.getSnapshot().commandConfirmation).toEqual({
+      kind: "admission",
+      revision: 1,
+    })
     host.runtime.setPermissions({ chat: false, playlist: false, playback: false })
     expect(host.runtime.getSnapshot().command).toBe("permissions")
     host.server("KENGEN", { chat: true, playlist: false, playback: false })
     expect(host.runtime.getSnapshot().command).toBe("permissions")
     host.server("KENGEN", { chat: false, playlist: false, playback: false })
     expect(host.runtime.getSnapshot().command).toBeNull()
+    expect(host.runtime.getSnapshot().commandConfirmation).toEqual({
+      kind: "permissions",
+      revision: 2,
+    })
     host.runtime.decide("visitor", true)
     expect(host.runtime.getSnapshot().command).toBe("decision")
     host.server("NYUUSHITSU", {
@@ -317,9 +326,23 @@ describe("React room runtime", () => {
     expect(host.runtime.getSnapshot().command).toBe("decision")
     host.server("NYUUSHITSU", { ...entered, mode: "approval" })
     expect(host.runtime.getSnapshot().command).toBeNull()
+    expect(host.runtime.getSnapshot().commandConfirmation).toEqual({
+      kind: "decision",
+      revision: 3,
+    })
     host.runtime.setPermissions({ chat: true, playlist: false, playback: false })
     host.server("KEIHOU", { message: "denied" })
     expect(host.runtime.getSnapshot()).toMatchObject({ command: null, error: "denied" })
+    expect(host.runtime.getSnapshot().commandConfirmation).toEqual({
+      kind: "decision",
+      revision: 3,
+    })
+    host.runtime.setAdmission("closed")
+    host.status("closed")
+    expect(host.runtime.getSnapshot().commandConfirmation).toEqual({
+      kind: "decision",
+      revision: 3,
+    })
     host.runtime.dispose()
   })
 

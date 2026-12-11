@@ -98,6 +98,13 @@ session to the restored identity epoch and room ID.
   permissions, queue entries or current item. A disconnected command is not
   replayed on reconnect. A revoked visitor leaves the room and sees a notice
   on the home route; stale async completions cannot revive room state.
+- `RoomState.commandConfirmation` records a monotonically increasing local
+  revision and the governance command kind only after a matching server reply.
+  Use a newer matching confirmation for success feedback; clearing pending on
+  disconnect, rejection, or cancellation is not a successful acknowledgement.
+  Admission replies report the mode but do not echo the password or include a
+  request ID, so a matching snapshot cannot independently verify a password
+  value. This presentation evidence adds no wire protocol or optimistic state.
 - `JOUEI` designates a current item and resets the previous playback snapshot
   to paused at 0 seconds. `GENJOU` and `SHINKOU` write the last
   server-authored playback state before the M1 controller applies player

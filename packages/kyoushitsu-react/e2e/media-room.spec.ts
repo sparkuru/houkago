@@ -268,6 +268,7 @@ test("two admitted viewers share playback authority according to room permission
       .getByRole("button", { name: "房间控制", exact: true })
       .click()
     const roomControls = page.getByRole("dialog", { name: "房间控制" })
+    await roomControls.getByRole("button", { name: "访问与权限" }).click()
     const playbackPermission = roomControls.getByLabel("播放控制")
     await expect(playbackPermission).not.toBeChecked()
     await playbackPermission.click()

@@ -25,6 +25,7 @@ async function openControls(page: Page, label = "房间控制") {
     .click()
   const controls = page.getByRole("dialog", { name: label })
   await expect(controls).toBeVisible()
+  if (label === "房间控制") await controls.getByRole("button", { name: "访问与权限" }).click()
   return controls
 }
 
@@ -124,12 +125,16 @@ test("@real-cookie two clients handle approval, chat, queue and revocation", asy
     const controls = await openControls(page)
     await controls.getByLabel("入室方式").selectOption("approval")
     await controls.getByRole("button", { name: "保存入室方式" }).click()
-    await register(guest, "m4_guest")
+    const guestName = await register(guest, "m4_guest")
     await guest.goto(roomUrl)
     await expect(guest.getByText("正在等待部長承认…")).toBeVisible()
+    await expect(controls.getByRole("button", { name: /成员/ })).toContainText("1")
+    await controls.getByRole("button", { name: "概览" }).click()
+    await controls.getByRole("button", { name: "1 个申请" }).click()
     await expect(controls.getByRole("heading", { name: "待审", exact: true })).toBeVisible()
     await page.getByRole("button", { name: "承认" }).click()
     await expect(guest.getByRole("heading", { name: "聊天室" })).toBeVisible()
+    await expect(controls.getByText("已同意入室")).toBeVisible()
     await closeControls(page)
     await page.route("**/enmoku/preview", (route) =>
       route.fulfill({
@@ -183,6 +188,7 @@ test("@real-cookie two clients handle approval, chat, queue and revocation", asy
     await page.getByRole("button", { name: "设为当前" }).click()
     await expect(guest.getByRole("heading", { name: "Shared clip" })).toBeVisible()
     await openControls(page)
+    await controls.getByRole("button", { name: /成员/ }).click()
     const remove = controls.getByRole("button", { name: "移除", exact: true })
     let removalRequests = 0
     await page.route("**/api/bushitsu/*/meibo/*", (route) => {
@@ -209,6 +215,7 @@ test("@real-cookie two clients handle approval, chat, queue and revocation", asy
     page.once("dialog", (dialog) => dialog.accept())
     await remove.click()
     expect((await removed).status()).toBe(200)
+    await expect(controls.getByText(`已移除 ${guestName}`)).toBeVisible()
     await expect(guest).toHaveURL(/\?revoked=1/)
     await expect(guest.getByRole("alert")).toContainText("你已被移出该部室")
     const socketsAtRevocation = guestRoomSockets
@@ -310,7 +317,10 @@ test("@real-cookie members delete with playlist permission while owner retains r
     await guest.locator("#chat-message").fill("Permission fixture draft")
     await controls.getByRole("checkbox", { name: "发言", exact: true }).click()
     await expect(controls.getByRole("checkbox", { name: "发言", exact: true })).not.toBeChecked()
-    await expect(controls.getByText("当前权限由精细设置自定义。", { exact: true })).toBeVisible()
+    await expect(controls.getByRole("button", { name: "自定义", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    )
     await expect(
       guest.locator(".room-chat-form").getByRole("button", { name: "发送", exact: true }),
     ).toBeDisabled()
@@ -321,7 +331,7 @@ test("@real-cookie members delete with playlist permission while owner retains r
     ).toBeEnabled()
     await closeControls(page)
     const guestControls = await openControls(guest, "房间信息")
-    await expect(guestControls.locator(".room-controls-info")).toContainText("共同选片")
+    await expect(guestControls.locator(".room-controls-overview")).toContainText("共同选片")
     for (const name of ["仅聊天", "共同播放", "共同选片"]) {
       await expect(guestControls.getByRole("button", { name, exact: true })).toHaveCount(0)
     }
@@ -457,6 +467,7 @@ test("@real-cookie admission rejects, closed/password gating and open recovery p
       await controls.getByLabel("入室方式").selectOption(mode)
       if (mode === "password") await controls.getByLabel("入室密码").fill("M6-room-password")
       await controls.getByRole("button", { name: "保存入室方式" }).click()
+      await controls.getByRole("button", { name: "概览" }).click()
       await expect(
         controls.getByText("方式", { exact: true }).locator("..").locator("dd"),
       ).toHaveText(
@@ -468,6 +479,7 @@ test("@real-cookie admission rejects, closed/password gating and open recovery p
               ? "密码"
               : "禁止",
       )
+      await controls.getByRole("button", { name: "访问与权限" }).click()
     }
     await saveMode("approval")
     await register(visitor, "m6_admission_visitor")
@@ -482,7 +494,9 @@ test("@real-cookie admission rejects, closed/password gating and open recovery p
     })
     await visitor.goto(roomUrl)
     await expect(visitor.getByText("正在等待部長承认…")).toBeVisible()
+    await controls.getByRole("button", { name: /成员/ }).click()
     await controls.getByRole("button", { name: "拒绝", exact: true }).click()
+    await controls.getByRole("button", { name: "访问与权限" }).click()
     await expect(visitor.getByRole("heading", { name: "聊天室" })).toHaveCount(0)
     await expect(visitor.getByText("入室没有被承认。", { exact: true })).toBeVisible()
     for (const mode of ["closed", "password"]) {
@@ -527,6 +541,7 @@ test("@real-cookie room information tracks online duration, departures and rejoi
     const chat = page.locator(".room-feed li").filter({ hasText: "History name fixture" })
     await expect(chat.locator("strong")).toHaveText(username)
     const controls = await openControls(page)
+    await controls.getByRole("button", { name: /成员/ }).click()
     const online = controls.getByRole("region", { name: "当前在线", exact: true })
     const history = controls.getByRole("region", { name: "历史在线", exact: true })
     const member = online.getByRole("row").filter({ hasText: username })
@@ -536,6 +551,7 @@ test("@real-cookie room information tracks online duration, departures and rejoi
     await expect(history).not.toContainText(username)
     await guest.goto("/")
     await expect(member).toHaveCount(0)
+    await expect(controls.getByLabel("成员名册人数 2")).toBeVisible()
     const departed = history.getByRole("row").filter({ hasText: username })
     await expect(departed).toBeVisible()
     const departureTime = await departed.locator("time").getAttribute("datetime")

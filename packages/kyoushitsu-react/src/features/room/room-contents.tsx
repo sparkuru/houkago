@@ -14,7 +14,7 @@ import type { RoomRuntime } from "./room-runtime"
 
 export function RoomContents({ room }: { room: RoomRuntime }) {
   const state = useSyncExternalStore(room.subscribe, room.getSnapshot)
-  const [copied, setCopied] = useState(false)
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle")
   const [cinemaMode, setCinemaMode] = useState(false)
   const [playerFullscreen, setPlayerFullscreen] = useState(false)
   const [mediaTime, setMediaTime] = useState(0)
@@ -39,6 +39,45 @@ export function RoomContents({ room }: { room: RoomRuntime }) {
     setMediaTime(0)
     setCinemaMode(false)
   }, [current?.id])
+
+  useEffect(() => {
+    if (copyState !== "copied") return
+    const timer = window.setTimeout(() => setCopyState("idle"), 4000)
+    return () => window.clearTimeout(timer)
+  }, [copyState])
+
+  async function copyRoomLink() {
+    const url = window.location.href
+    try {
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(url)
+          setCopyState("copied")
+          return
+        } catch {
+          // Some browsers expose the API but deny clipboard access.
+        }
+      }
+      const previousFocus = document.activeElement
+      const input = document.createElement("textarea")
+      input.value = url
+      input.style.position = "fixed"
+      input.style.opacity = "0"
+      document.body.append(input)
+      input.select()
+      let copied = false
+      try {
+        copied = document.execCommand("copy")
+      } finally {
+        input.remove()
+        if (previousFocus instanceof HTMLElement) previousFocus.focus()
+      }
+      if (!copied) throw new Error("Copy failed")
+      setCopyState("copied")
+    } catch {
+      setCopyState("failed")
+    }
+  }
 
   function baiduStatusMessage(): string {
     switch (baidu.state) {
@@ -80,13 +119,28 @@ export function RoomContents({ room }: { room: RoomRuntime }) {
         <RoomControls
           room={room}
           state={state}
-          copied={copied}
+          copied={copyState === "copied"}
           cinemaMode={cinemaMode}
           hidden={playerFullscreen}
-          onCopyRoomLink={() =>
-            void navigator.clipboard.writeText(location.href).then(() => setCopied(true))
-          }
+          onCopyRoomLink={() => void copyRoomLink()}
         />
+      )}
+      {copyState === "copied" && <Status className="room-copy-feedback">房间链接已复制</Status>}
+      {copyState === "failed" && (
+        <Alert className="room-copy-feedback">
+          <label>
+            无法自动复制，请手动复制房间链接
+            <input
+              aria-label="房间链接"
+              readOnly
+              value={window.location.href}
+              onFocus={(event) => event.currentTarget.select()}
+            />
+          </label>
+          <button type="button" onClick={() => setCopyState("idle")}>
+            关闭
+          </button>
+        </Alert>
       )}
       {state.error && <Alert>{state.error}</Alert>}
       {state.notice && <Alert>{state.notice}</Alert>}

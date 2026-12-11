@@ -152,6 +152,25 @@ async function expectActionsWithinViewport(page: import("@playwright/test").Page
   }
 }
 
+async function expectActionIconsAligned(page: import("@playwright/test").Page) {
+  await waitForSpeedDialState(page, true)
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const launcher = document
+          .querySelector(".room-speed-dial-launcher")
+          ?.getBoundingClientRect()
+        if (!launcher) return false
+        const center = launcher.left + launcher.width / 2
+        return Array.from(document.querySelectorAll(".room-speed-dial-icon")).every((icon) => {
+          const bounds = icon.getBoundingClientRect()
+          return Math.abs(bounds.left + bounds.width / 2 - center) <= 1
+        })
+      }),
+    )
+    .toBe(true)
+}
+
 async function waitForSpeedDialState(
   page: import("@playwright/test").Page,
   open: boolean,
@@ -571,21 +590,91 @@ test("speed dial dismissal, focus, room settings and copy feedback", async ({
   await informationAction.click()
   const dialog = page.getByRole("dialog", { name: "房间控制" })
   await expect(dialog).toBeVisible()
-  await expect(dialog.locator("#admission-mode")).toBeVisible()
-  await expect(dialog.getByLabel("播放控制")).toBeVisible()
+  await expect(page.locator("body")).toHaveCSS("overflow", "hidden")
+  const overviewBox = await dialog.boundingBox()
+  const overviewViewport = page.viewportSize()
+  if (!overviewBox || !overviewViewport) throw new Error("Missing overview geometry")
+  expect(overviewBox.height).toBeLessThan(overviewViewport.height * 0.8)
+  await expect(dialog.locator(".room-controls-dialog-room")).toHaveCount(0)
+  await expect(dialog.locator(".room-controls-dialog-header button")).toBeFocused()
+  const nav = dialog.getByRole("navigation", { name: "房间控制导航" })
+  await expect(nav.getByRole("button", { name: "概览" })).toHaveAttribute("aria-current", "page")
   await expect(dialog.locator(".room-controls-info-list")).toContainText("已入室")
   await expect(dialog.locator(".room-controls-dialog-status")).toContainText("正常")
-  await expect(dialog.locator(".room-controls-dialog-grid--host")).toBeVisible()
-  await expect(dialog.locator("#room-controls-info-heading")).toHaveText("房间信息")
-  await expect(dialog.locator("#room-controls-governance-heading")).toHaveText("房间控制")
+  await expect(dialog.locator("#room-controls-info-heading")).toHaveText("房间概览")
+  await expect(dialog.locator(".room-controls-permission-summary")).toBeVisible()
+  if (info.project.name === "room-controls-phone") {
+    const phoneViewport = page.viewportSize()
+    await page.setViewportSize({ width: 320, height: 740 })
+    const summaryTextFits = await dialog
+      .locator(".room-controls-permissions li")
+      .evaluateAll((rows) =>
+        rows.every((row) =>
+          Array.from(row.children).every((child) => {
+            const range = document.createRange()
+            range.selectNodeContents(child)
+            const rects = Array.from(range.getClientRects()).filter((rect) => rect.width > 0)
+            const rect = rects[0]
+            return (
+              rects.length === 1 && rect !== undefined && rect.left >= 0 && rect.right <= innerWidth
+            )
+          }),
+        ),
+      )
+    expect(summaryTextFits).toBe(true)
+    await page.setViewportSize(phoneViewport ?? { width: 375, height: 812 })
+  }
+  await dialog.screenshot({
+    path: info.outputPath("room-controls-overview.png"),
+    animations: "disabled",
+  })
+  await nav.getByRole("button", { name: "访问与权限" }).click()
+  await expect(nav.getByRole("button", { name: "访问与权限" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  )
+  await expect(dialog.locator("#admission-mode")).toBeVisible()
+  await expect(dialog.locator("#admission-mode")).toHaveAccessibleDescription(
+    "登录用户可直接加入房间。",
+  )
+  const settingsViewport = page.viewportSize()
+  for (const width of info.project.name === "room-controls-phone" ? [320] : [600, 768]) {
+    await page.setViewportSize({ width, height: 740 })
+    const settingsFit = await dialog.locator(".room-controls-setting").evaluate((setting) => {
+      const bounds = setting.getBoundingClientRect()
+      const controls = setting.querySelectorAll("select, button")
+      return Array.from(controls).every((control) => {
+        const box = control.getBoundingClientRect()
+        return box.width >= 44 && box.left >= bounds.left - 1 && box.right <= bounds.right + 1
+      })
+    })
+    expect(settingsFit).toBe(true)
+  }
+  await page.setViewportSize(settingsViewport ?? { width: 1280, height: 900 })
+  await expect(dialog.getByLabel("播放控制")).toBeVisible()
+  await expect(dialog.getByLabel("片源选择")).toHaveAccessibleDescription(
+    "选片、添加、删除；排序和清空仅房主可操作",
+  )
+  await expect(dialog.locator("#room-controls-governance-heading")).toHaveText("访问与权限")
   await expect(dialog.locator(".room-controls-governance")).toBeVisible()
+  await dialog.locator("#admission-mode").selectOption("password")
+  await expect(dialog.getByLabel("入室密码")).toBeVisible()
+  await expect(dialog.getByRole("button", { name: "保存入室方式" })).toBeDisabled()
   await expect(
-    dialog.locator(".room-controls-info .room-controls-permission-summary"),
+    dialog.getByText("当前版本暂不支持新成员通过密码加入；已有成员仍可进入。"),
   ).toBeVisible()
-  await expect(dialog.locator(".room-controls-info .room-controls-permissions")).toHaveCount(0)
+  await dialog.getByLabel("入室密码").fill("draft-password")
+  await nav.getByRole("button", { name: "概览" }).click()
+  await nav.getByRole("button", { name: "访问与权限" }).click()
+  await expect(dialog.getByLabel("入室密码")).toHaveValue("draft-password")
+  await dialog.locator("#admission-mode").selectOption("open")
+  await expect(dialog.getByLabel("入室密码")).toHaveCount(0)
   await expect(dialog.locator(".room-controls-permission-management")).toBeVisible()
-  await expect(dialog.locator(".room-controls-permission-current")).toHaveText("仅聊天")
-  await expect(dialog.locator(".room-controls-preset-segmented button")).toHaveCount(3)
+  await expect(dialog.getByRole("button", { name: "仅聊天", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  )
+  await expect(dialog.locator(".room-controls-preset-segmented button")).toHaveCount(4)
   await expect(
     dialog.locator('.room-controls-preset-segmented button[aria-pressed="true"]'),
   ).toHaveCount(1)
@@ -598,17 +687,44 @@ test("speed dial dismissal, focus, room settings and copy feedback", async ({
     )
   })
   const controlHeights = await dialog
-    .locator("button, select")
+    .locator("button:visible, select:visible")
     .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height))
   expect(controlHeights.every((height) => height >= 44)).toBe(true)
-  await expect(dialog.locator(".room-controls-dialog-header button")).toBeFocused()
   await dialog.getByRole("button", { name: "共同播放", exact: true }).click()
   await expect(dialog.getByRole("button", { name: "共同播放", exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",
   )
-  await expect(dialog.locator(".room-controls-permission-current")).toHaveText("共同播放")
   await expect(dialog.getByLabel("播放控制")).toBeChecked()
+  await dialog.screenshot({
+    path: info.outputPath("room-controls-access.png"),
+    animations: "disabled",
+  })
+  await nav.getByRole("button", { name: "成员" }).click()
+  await expect(dialog.getByRole("region", { name: "当前在线" })).toBeVisible()
+  await expect(dialog.getByRole("heading", { name: "成员名册" })).toBeVisible()
+  if (info.project.name !== "room-controls-phone") {
+    const textEdges = await dialog
+      .locator(".room-controls-member-table")
+      .first()
+      .evaluate((table) => {
+        const header = table.querySelector("th:last-child")
+        const value = table.querySelector("td:last-child")
+        if (!header || !value) return null
+        const edge = (element: Element) => {
+          const range = document.createRange()
+          range.selectNodeContents(element)
+          return range.getBoundingClientRect().right
+        }
+        return { header: edge(header), value: edge(value) }
+      })
+    expect(textEdges).not.toBeNull()
+    expect(Math.abs((textEdges?.header ?? 0) - (textEdges?.value ?? 0))).toBeLessThanOrEqual(1)
+  }
+  await dialog.screenshot({
+    path: info.outputPath("room-controls-members.png"),
+    animations: "disabled",
+  })
   const dialogBox = await dialog.boundingBox()
   const dialogViewport = page.viewportSize()
   const expectedDialogLeft = ((dialogViewport?.width ?? 0) - (dialogBox?.width ?? 0)) / 2
@@ -661,6 +777,10 @@ test("speed dial dismissal, focus, room settings and copy feedback", async ({
     (element) => getComputedStyle(element).animationDuration,
   )
   expect(Number.parseFloat(reducedDialogDuration)).toBeLessThanOrEqual(0.001)
+  const reducedButtonDuration = await nav
+    .getByRole("button", { name: "成员" })
+    .evaluate((element) => getComputedStyle(element).transitionDuration)
+  expect(Number.parseFloat(reducedButtonDuration)).toBeLessThanOrEqual(0.001)
   await page.emulateMedia({ reducedMotion: "no-preference" })
   await page.screenshot({
     path: test.info().outputPath("room-controls-dialog.png"),
@@ -668,6 +788,7 @@ test("speed dial dismissal, focus, room settings and copy feedback", async ({
   })
   await page.keyboard.press("Escape")
   await expect(dialog).toBeHidden()
+  await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden")
   await expect(launcher).toBeFocused()
   await launcher.click()
   await informationAction.click()
@@ -681,6 +802,7 @@ test("speed dial dismissal, focus, room settings and copy feedback", async ({
   await actions.getByRole("button", { name: "复制房间链接" }).click()
   const copiedUrl = await page.evaluate(() => navigator.clipboard.readText())
   expect(copiedUrl).toBe(page.url())
+  await expect(page.getByRole("status").filter({ hasText: "房间链接已复制" })).toBeVisible()
   await expect(launcher).toHaveAttribute("aria-expanded", "false")
   await launcher.click()
   await expect(actions.getByRole("button", { name: "已复制", exact: true })).toBeVisible()
@@ -690,7 +812,10 @@ test("speed dial dismissal, focus, room settings and copy feedback", async ({
     animations: "disabled",
   })
 
-  const guestContext = await browser.newContext({ baseURL: new URL(roomUrl).origin })
+  const guestContext = await browser.newContext({
+    baseURL: new URL(roomUrl).origin,
+    viewport: page.viewportSize() ?? { width: 1280, height: 900 },
+  })
   const guest = await guestContext.newPage()
   try {
     await registerViewer(guest)
@@ -713,11 +838,220 @@ test("speed dial dismissal, focus, room settings and copy feedback", async ({
     await expect(guestDialog.locator(".room-controls-permissions li")).toHaveCount(3)
     await expect(guestDialog.locator("#admission-mode")).toHaveCount(0)
     await expect(guestDialog.locator(".room-form")).toHaveCount(0)
+    await expect(guestDialog.getByRole("button", { name: "访问与权限" })).toHaveCount(0)
+    await guestDialog.getByRole("button", { name: "成员" }).click()
+    await expect(guestDialog.getByRole("region", { name: "当前在线" })).toBeVisible()
+    await expect(guestDialog.locator(".room-controls-member-title > span")).toHaveCount(0)
   } finally {
     await guestContext.close()
   }
   await actions.getByRole("button", { name: "返回楼层", exact: true }).click()
   await expect(page).toHaveURL(new URL("/", roomUrl).href)
+})
+
+test("control center remains readable and operable across viewport sizes", async ({
+  page,
+}, info) => {
+  await createRoom(page)
+  await page.locator(".room-speed-dial-launcher").click()
+  await page.locator(".room-speed-dial-actions").getByRole("button", { name: "房间控制" }).click()
+  const dialog = page.getByRole("dialog", { name: "房间控制" })
+  const nav = dialog.getByRole("navigation", { name: "房间控制导航" })
+  await dialog.locator(".room-controls-dialog-header button").focus()
+  await page.keyboard.press("Tab")
+  await expect(nav.getByRole("button", { name: "概览" })).toBeFocused()
+  await page.keyboard.press("Tab")
+  await expect(nav.getByRole("button", { name: "访问与权限" })).toBeFocused()
+  await page.keyboard.press("Enter")
+  await expect(nav.getByRole("button", { name: "访问与权限" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  )
+  await page.keyboard.press("Tab")
+  await page.keyboard.press("Tab")
+  await expect(dialog.getByLabel("入室方式")).toBeFocused()
+  await expect(dialog.getByLabel("入室方式")).toHaveCSS("outline-style", "solid")
+  for (const { width, height } of [
+    { width: 1440, height: 900 },
+    { width: 1024, height: 900 },
+    { width: 768, height: 900 },
+    { width: 390, height: 844 },
+    { width: 320, height: 740 },
+    { width: 812, height: 375 },
+    { width: 1280, height: 640 },
+  ]) {
+    await page.setViewportSize({ width, height })
+    for (const name of ["概览", "访问与权限", "成员"]) {
+      await nav.getByRole("button", { name, exact: true }).click()
+      const geometry = await dialog.evaluate((element) => {
+        const body = element.querySelector<HTMLElement>(".room-controls-dialog-body")
+        const bounds = element.getBoundingClientRect()
+        const buttons = element.querySelectorAll<HTMLButtonElement>(".room-controls-nav button")
+        return {
+          left: bounds.left,
+          right: bounds.right,
+          top: bounds.top,
+          bottom: bounds.bottom,
+          bodyClient: body?.clientWidth ?? 0,
+          bodyScroll: body?.scrollWidth ?? 0,
+          targets: Array.from(buttons, (button) => {
+            const rect = button.getBoundingClientRect()
+            return { width: rect.width, height: rect.height }
+          }),
+        }
+      })
+      expect(geometry.left).toBeGreaterThanOrEqual(0)
+      expect(geometry.right).toBeLessThanOrEqual(width)
+      expect(geometry.top).toBeGreaterThanOrEqual(0)
+      expect(geometry.bottom).toBeLessThanOrEqual(height)
+      expect(geometry.bodyScroll).toBeLessThanOrEqual(geometry.bodyClient)
+      expect(geometry.targets.every((target) => target.width >= 44 && target.height >= 44)).toBe(
+        true,
+      )
+      if (width === 1440 || width === 390) {
+        await dialog.screenshot({
+          path: info.outputPath(`control-center-${width}-${name}.png`),
+          animations: "disabled",
+        })
+      }
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await dialog.evaluate((element) => {
+    const nodes = [element, ...element.querySelectorAll("*")]
+    const sizes = nodes.map((node) => Number.parseFloat(getComputedStyle(node).fontSize))
+    nodes.forEach((node, index) => {
+      if (node instanceof HTMLElement) node.style.fontSize = `${(sizes[index] ?? 16) * 2}px`
+    })
+  })
+  for (const name of ["概览", "访问与权限", "成员"]) {
+    await nav.getByRole("button", { name, exact: true }).click()
+    await expect
+      .poll(() =>
+        dialog
+          .locator(".room-controls-dialog-body")
+          .evaluate((body) => body.scrollWidth <= body.clientWidth),
+      )
+      .toBe(true)
+    const textFits = await dialog
+      .locator(
+        ".room-controls-nav button, .room-controls-panel:not([hidden]) h3, .room-controls-panel:not([hidden]) h4, .room-controls-panel:not([hidden]) p, .room-controls-panel:not([hidden]) td, .room-controls-panel:not([hidden]) button, .room-controls-panel:not([hidden]) label:not(.sr-only)",
+      )
+      .evaluateAll((elements) =>
+        elements.every((element) => {
+          const range = document.createRange()
+          range.selectNodeContents(element)
+          return Array.from(range.getClientRects()).every(
+            (rect) => rect.left >= 0 && rect.right <= innerWidth,
+          )
+        }),
+      )
+    expect(textFits).toBe(true)
+    await dialog.screenshot({
+      path: info.outputPath(`control-center-200-percent-${name}.png`),
+      animations: "disabled",
+    })
+  }
+  await expect(dialog.getByRole("heading", { name: "成员", exact: true })).toBeVisible()
+})
+
+test("settings feedback follows server confirmations and preserves failed drafts", async ({
+  page,
+}, info) => {
+  const rejectOnce = new Set(["NYUUSHITSU_SETTEI", "SETTEI"])
+  let permissionCommands = 0
+  const heldCommand: { reject: (() => void) | undefined } = { reject: undefined }
+  function resetHeldCommand() {
+    heldCommand.reject = undefined
+  }
+  await page.routeWebSocket(/\/api\/ws(?:\?.*)?$/, (socket) => {
+    const server = socket.connectToServer()
+    socket.onMessage((message) => {
+      const payload = JSON.parse(message.toString()) as { type: string }
+      if (payload.type === "SETTEI") permissionCommands += 1
+      if (rejectOnce.delete(payload.type)) {
+        heldCommand.reject = () =>
+          socket.send(
+            JSON.stringify({
+              type: "KEIHOU",
+              senderId: "server",
+              ts: Date.now(),
+              payload: { message: "Fixture rejected command" },
+            }),
+          )
+        return
+      }
+      server.send(message)
+    })
+  })
+  await createRoom(page)
+  await page.locator(".room-speed-dial-launcher").click()
+  await page.locator(".room-speed-dial-actions").getByRole("button", { name: "房间控制" }).click()
+  const dialog = page.getByRole("dialog", { name: "房间控制" })
+  await dialog.getByRole("button", { name: "访问与权限" }).click()
+  const custom = dialog.getByRole("button", { name: "自定义", exact: true })
+  const commandsBeforeCustom = permissionCommands
+  await custom.click()
+  await expect(dialog.getByLabel("发言")).toBeFocused()
+  await expect(custom).toHaveAttribute("aria-pressed", "false")
+  await expect(dialog.getByRole("button", { name: "仅聊天", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  )
+  await expect(dialog.getByLabel("发言")).toBeChecked()
+  expect(permissionCommands).toBe(commandsBeforeCustom)
+  await expect(dialog.getByRole("button", { name: "保存入室方式" })).toHaveCount(0)
+  await dialog.getByLabel("入室方式").selectOption("approval")
+  await expect(dialog.getByText("尚未保存", { exact: true })).toBeVisible()
+  await dialog.getByRole("button", { name: "保存入室方式" }).click()
+  await expect(dialog.getByText("等待房间确认…")).toBeVisible()
+  await expect(dialog.getByRole("button", { name: "保存中…" })).toBeDisabled()
+  await expect.poll(() => Boolean(heldCommand.reject)).toBe(true)
+  heldCommand.reject?.()
+  resetHeldCommand()
+  await expect(dialog.getByText("未能确认保存，请重试")).toBeVisible()
+  await expect(dialog.getByLabel("入室方式")).toHaveValue("approval")
+  await expect(dialog.getByRole("alert")).toContainText("Fixture rejected command")
+  await dialog.getByRole("button", { name: "保存入室方式" }).click()
+  await expect(dialog.getByText("入室方式已保存")).toBeVisible()
+  await expect(dialog.getByRole("button", { name: "保存入室方式" })).toHaveCount(0)
+
+  const playback = dialog.getByRole("button", { name: "共同播放", exact: true })
+  await playback.click()
+  await expect(dialog.getByText("正在应用权限…")).toBeVisible()
+  await expect(playback).toHaveAttribute("aria-pressed", "false")
+  await expect.poll(() => Boolean(heldCommand.reject)).toBe(true)
+  heldCommand.reject?.()
+  await expect(dialog.getByText("未能确认权限更新，请重试")).toBeVisible()
+  await expect(playback).toHaveAttribute("aria-pressed", "false")
+  await playback.click()
+  await expect(playback).toHaveAttribute("aria-pressed", "true")
+  await expect(dialog.getByText("权限已更新")).toBeVisible()
+  await dialog.getByLabel("发言").click()
+  await expect(custom).toHaveAttribute("aria-pressed", "true")
+  await expect(playback).toHaveAttribute("aria-pressed", "false")
+  await expect(dialog.getByLabel("发言")).not.toBeChecked()
+  await expect(dialog.getByLabel("播放控制")).toBeChecked()
+  await dialog.screenshot({
+    path: info.outputPath("room-controls-custom.png"),
+    animations: "disabled",
+  })
+
+  await dialog.getByLabel("入室方式").selectOption("password")
+  await dialog.getByLabel("入室密码").fill("first-password")
+  await dialog.getByRole("button", { name: "保存入室方式" }).click()
+  await expect(dialog.getByText("密码模式已确认，密码本身不会回显")).toBeVisible()
+  await dialog.getByLabel("入室密码").fill("replacement-password")
+  rejectOnce.add("NYUUSHITSU_SETTEI")
+  resetHeldCommand()
+  await dialog.getByRole("button", { name: "保存入室方式" }).click()
+  await expect.poll(() => Boolean(heldCommand.reject)).toBe(true)
+  heldCommand.reject?.()
+  await expect(dialog.getByText("未能确认保存，请重试")).toBeVisible()
+  await expect(dialog.getByLabel("入室密码")).toHaveValue("replacement-password")
+  await dialog.getByRole("button", { name: "保存入室方式" }).click()
+  await expect(dialog.getByText("密码模式已确认，密码本身不会回显")).toBeVisible()
+  await expect(dialog.getByLabel("入室密码")).toHaveValue("")
 })
 
 test("gated viewers retain a return link without the action menu", async ({ page, browser }) => {
@@ -726,8 +1060,10 @@ test("gated viewers retain a return link without the action menu", async ({ page
   await page.locator(".room-speed-dial-launcher").click()
   await page.locator(".room-speed-dial-actions").getByRole("button", { name: "房间控制" }).click()
   const dialog = page.getByRole("dialog", { name: "房间控制" })
+  await dialog.getByRole("button", { name: "访问与权限" }).click()
   await dialog.locator("#admission-mode").selectOption("closed")
   await dialog.getByRole("button", { name: "保存入室方式" }).click()
+  await dialog.getByRole("button", { name: "概览" }).click()
   await expect(dialog.locator(".room-controls-info-list")).toContainText("禁止")
   const guestContext = await browser.newContext({ baseURL: new URL(roomUrl).origin })
   try {
@@ -741,6 +1077,43 @@ test("gated viewers retain a return link without the action menu", async ({ page
   } finally {
     await guestContext.close()
   }
+})
+
+test("room link offers a fallback when clipboard access is unavailable", async ({ page }) => {
+  await createRoom(page)
+  const url = page.url()
+  const launcher = page.locator(".room-speed-dial-launcher")
+  const actions = page.locator(".room-speed-dial-actions")
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
+  const clipboard = await page.evaluateHandle(() => navigator.clipboard)
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined })
+  })
+  await launcher.click()
+  await actions.getByRole("button", { name: "复制房间链接" }).click()
+  await expect(page.getByRole("status").filter({ hasText: "房间链接已复制" })).toBeVisible()
+  expect(await clipboard.evaluate((value) => value.readText())).toBe(url)
+  await expect(launcher).toBeFocused()
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: () => Promise.reject(new Error("denied")) },
+    })
+    document.execCommand = () => false
+  })
+  await launcher.click()
+  await actions.getByRole("button", { name: "已复制" }).click()
+  const fallback = page.getByRole("alert").filter({ hasText: "无法自动复制" })
+  await expect(fallback.getByLabel("房间链接")).toHaveValue(url)
+  await fallback.getByLabel("房间链接").focus()
+  await expect
+    .poll(() =>
+      fallback.getByLabel("房间链接").evaluate((element: HTMLInputElement) => element.selectionEnd),
+    )
+    .toBe(url.length)
+  await fallback.getByRole("button", { name: "关闭" }).click()
+  await expect(fallback).toHaveCount(0)
 })
 
 test("playlist width, viewport bounds and cinema controls stay usable", async ({ page }, info) => {
@@ -1234,6 +1607,7 @@ test("free launcher placement preserves attendance and composer targets", async 
   await expectLauncherCenter(page, 56, 86)
   await launcher.press("Enter")
   await expect(page.locator(".room-speed-dial")).toHaveAttribute("data-menu-placement", "below")
+  await expectActionIconsAligned(page)
   await expectActionsWithinViewport(page)
   await launcher.press("Escape")
   await moveLauncherTo(page, 374, 811, touch)
@@ -1241,11 +1615,12 @@ test("free launcher placement preserves attendance and composer targets", async 
   await launcher.press("Enter")
   await expect(page.locator(".room-speed-dial")).toHaveAttribute("data-menu-placement", "above")
   await waitForSpeedDialState(page, true)
+  await expectActionIconsAligned(page)
   const menu = await page.locator(".room-speed-dial-actions").boundingBox()
   if (!menu) throw new Error("Missing safe-area menu")
-  expect(menu.x).toBeGreaterThanOrEqual(30)
+  expect(menu.x).toBeGreaterThanOrEqual(22)
   expect(menu.y).toBeGreaterThanOrEqual(60)
-  expect(menu.x + menu.width).toBeLessThanOrEqual(335)
+  expect(menu.x + menu.width).toBeLessThanOrEqual(343)
   expect(menu.y + menu.height).toBeLessThanOrEqual(762)
   await launcher.press("Escape")
 })

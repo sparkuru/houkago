@@ -7,3 +7,4 @@
 {"file": ".trellis/spec/trellis-plus/validation.md", "reason": "Verify desktop/mobile checks and submit-ready evidence."}
 {"file": ".trellis/spec/frontend/component-guidelines.md", "reason": "Check component and accessibility conventions."}
 {"file": ".trellis/spec/houkago-kyoushitsu-react/frontend/room-runtime.md", "reason": "Verify room runtime and launcher contracts remain intact."}
+{"file": ".trellis/tasks/10-17-floating-action-button/design.md", "reason": "Verify approved sidebar navigation and interaction decisions"}

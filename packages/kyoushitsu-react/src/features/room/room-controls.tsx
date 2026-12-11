@@ -9,7 +9,7 @@ import {
   onlineMembers,
 } from "houkago-kyoushitsu-core/member-presence"
 import { useEffect, useRef, useState } from "react"
-import { GovernancePanel, PermissionSummary } from "./governance-panel"
+import { GovernancePanel, MemberGovernance, PermissionSummary } from "./governance-panel"
 import { roomConnectionLabel } from "./room-connection-label"
 import type { RoomRuntime, RoomState } from "./room-runtime"
 import { RoomSpeedDial } from "./room-speed-dial"
@@ -32,9 +32,11 @@ export function RoomControls({
 }) {
   const navigate = useNavigate()
   const [controlsOpen, setControlsOpen] = useState(false)
+  const [section, setSection] = useState<"overview" | "access" | "members">("overview")
   const launcherRef = useRef<HTMLButtonElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!hidden) return
@@ -53,12 +55,24 @@ export function RoomControls({
     }
   }, [controlsOpen])
 
+  useEffect(() => {
+    if (!controlsOpen || hidden) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    return () => {
+      document.body.style.overflow = previousOverflow
+    }
+  }, [controlsOpen, hidden])
+
   const actions: RoomSpeedDialAction[] = [
     {
       id: "room-information",
       label: room.isHost ? t("roomControlHeading") : t("roomInfoHeading"),
       icon: <SettingsIcon />,
-      onActivate: () => setControlsOpen(true),
+      onActivate: () => {
+        setSection("overview")
+        setControlsOpen(true)
+      },
       opensDialog: true,
     },
     {
@@ -111,16 +125,8 @@ export function RoomControls({
         <header className="room-controls-dialog-header">
           <div className="room-controls-dialog-heading">
             <h2 id="room-controls-dialog-title">
-              <span className="room-controls-dialog-title-mark" aria-hidden="true" />
               {room.isHost ? t("roomControlHeading") : t("roomInfoHeading")}
             </h2>
-            <p
-              className="room-controls-dialog-room"
-              aria-label={`${t("roomInfoName")}: ${state.room?.name ?? room.roomId}`}
-            >
-              <span>{t("roomInfoName")}</span>
-              <strong>{state.room?.name ?? room.roomId}</strong>
-            </p>
           </div>
           <div className="room-controls-dialog-actions">
             <output className="room-controls-dialog-status" data-status={state.connection}>
@@ -138,21 +144,78 @@ export function RoomControls({
             </Button>
           </div>
         </header>
-        <div className="room-controls-dialog-body">
-          {state.error && (
-            <div className="room-controls-dialog-error">
-              <Alert>{state.error}</Alert>
+        <div className="room-controls-workspace">
+          <nav className="room-controls-nav" aria-label="房间控制导航">
+            {(
+              [
+                { id: "overview", label: "概览" },
+                ...(room.isHost ? [{ id: "access" as const, label: "访问与权限" }] : []),
+                { id: "members", label: "成员" },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-current={section === item.id ? "page" : undefined}
+                aria-controls={`room-controls-panel-${item.id}`}
+                onClick={() => {
+                  setSection(item.id)
+                  contentRef.current?.scrollTo({ top: 0 })
+                }}
+              >
+                <span>{item.label}</span>
+                {item.id === "members" && state.pending.length > 0 && room.isHost && (
+                  <span
+                    className="room-controls-nav-count"
+                    aria-label={`${state.pending.length} 个待审请求`}
+                  >
+                    {state.pending.length}
+                  </span>
+                )}
+              </button>
+            ))}
+          </nav>
+          <div ref={contentRef} className="room-controls-dialog-body">
+            {state.error && (
+              <div className="room-controls-dialog-error">
+                <Alert>{state.error}</Alert>
+              </div>
+            )}
+            <div
+              id="room-controls-panel-overview"
+              className="room-controls-panel"
+              hidden={section !== "overview"}
+            >
+              <RoomOverview
+                room={room}
+                state={state}
+                onShowMembers={() => {
+                  setSection("members")
+                  contentRef.current?.scrollTo({ top: 0 })
+                }}
+              />
             </div>
-          )}
-          <div
-            className={
-              room.isHost
-                ? "room-controls-dialog-grid room-controls-dialog-grid--host"
-                : "room-controls-dialog-grid"
-            }
-          >
-            <RoomInformation room={room} state={state} active={controlsOpen && !hidden} />
-            {room.isHost && <GovernancePanel room={room} state={state} />}
+            {room.isHost && (
+              <div
+                id="room-controls-panel-access"
+                className="room-controls-panel"
+                hidden={section !== "access"}
+              >
+                <GovernancePanel room={room} state={state} />
+              </div>
+            )}
+            <div
+              id="room-controls-panel-members"
+              className="room-controls-panel"
+              hidden={section !== "members"}
+            >
+              <RoomInformation
+                room={room}
+                state={state}
+                active={controlsOpen && !hidden && section === "members"}
+              />
+              {room.isHost && <MemberGovernance room={room} state={state} part="roster" />}
+            </div>
           </div>
         </div>
       </dialog>
@@ -160,20 +223,11 @@ export function RoomControls({
   )
 }
 
-function RoomInformation({
+function RoomOverview({
   room,
   state,
-  active,
-}: { room: RoomRuntime; state: RoomState; active: boolean }) {
-  const [now, setNow] = useState(Date.now)
-  useEffect(() => {
-    if (!active) return
-    setNow(Date.now())
-    const timer = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(timer)
-  }, [active])
-  const online = onlineMembers(state.presenceById)
-  const history = historicalMembers(state.presenceById)
+  onShowMembers,
+}: { room: RoomRuntime; state: RoomState; onShowMembers: () => void }) {
   const modeLabel = {
     open: t("nyuushitsuModeOpen"),
     approval: t("nyuushitsuModeApproval"),
@@ -182,9 +236,12 @@ function RoomInformation({
   }[state.mode]
 
   return (
-    <section className="room-controls-info" aria-labelledby="room-controls-info-heading">
+    <section className="room-controls-overview" aria-labelledby="room-controls-info-heading">
       <div className="room-controls-section-heading">
-        <h3 id="room-controls-info-heading">{t("roomInfoHeading")}</h3>
+        <div>
+          <h3 id="room-controls-info-heading">房间概览</h3>
+          <p className="room-controls-page-description">查看房间状态和当前的来宾权限。</p>
+        </div>
       </div>
       <dl className="room-controls-info-list">
         <div>
@@ -202,17 +259,76 @@ function RoomInformation({
         {room.isHost && (
           <div>
             <dt>{t("roomInfoPending")}</dt>
-            <dd>{state.pending.length}</dd>
+            <dd>
+              {state.pending.length > 0 ? (
+                <button
+                  className="room-controls-pending-link"
+                  type="button"
+                  onClick={onShowMembers}
+                >
+                  {state.pending.length} 个申请 <span aria-hidden="true">→</span>
+                </button>
+              ) : (
+                "暂无申请"
+              )}
+            </dd>
           </div>
         )}
       </dl>
+      <section className="room-controls-permission-panel" aria-label={t("guestKengenGroupAria")}>
+        <PermissionSummary permissions={state.permissions} />
+        <ul className="room-controls-permissions">
+          {(["chat", "playlist", "playback"] as const).map((key) => (
+            <li key={key} data-state={state.permissions[key] ? "allowed" : "blocked"}>
+              <span>
+                {key === "chat"
+                  ? t("chatPermission")
+                  : key === "playlist"
+                    ? t("playlistPermission")
+                    : t("playbackControl")}
+              </span>
+              <strong>{state.permissions[key] ? t("allowed") : t("blocked")}</strong>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </section>
+  )
+}
+
+function RoomInformation({
+  room,
+  state,
+  active,
+}: { room: RoomRuntime; state: RoomState; active: boolean }) {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    if (!active) return
+    setNow(Date.now())
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [active])
+  const online = onlineMembers(state.presenceById)
+  const history = historicalMembers(state.presenceById)
+  return (
+    <section className="room-controls-info" aria-labelledby="room-controls-members-heading">
       <div className="room-controls-subsection-heading">
-        <h4>{t("roomMembersHeading")}</h4>
-        <span>{state.members.length}</span>
+        <div>
+          <div className="room-controls-member-title">
+            <h3 id="room-controls-members-heading">{t("roomMembersHeading")}</h3>
+            {room.isHost && (
+              <span aria-label={`成员名册人数 ${state.meibo.length}`}>{state.meibo.length}</span>
+            )}
+          </div>
+          <p className="room-controls-page-description">
+            查看在线与历史记录{room.isHost ? "，管理入室申请和成员名册" : ""}。
+          </p>
+        </div>
       </div>
+      {room.isHost && <MemberGovernance room={room} state={state} part="requests" />}
       <div className="room-controls-member-sections">
         <section
-          className="room-controls-member-section"
+          className="room-controls-member-section room-controls-member-block"
           aria-labelledby="room-online-members-heading"
         >
           <div className="room-controls-subsection-heading room-controls-subsection-heading--minor">
@@ -258,7 +374,7 @@ function RoomInformation({
           )}
         </section>
         <section
-          className="room-controls-member-section"
+          className="room-controls-member-section room-controls-member-block"
           aria-labelledby="room-history-members-heading"
         >
           <div className="room-controls-subsection-heading room-controls-subsection-heading--minor">
@@ -266,7 +382,7 @@ function RoomInformation({
             <span>{history.length}</span>
           </div>
           {history.length === 0 ? (
-            <p className="room-controls-empty">{t("noHistoryMembers")}</p>
+            <p className="room-controls-empty">{t("noHistoryMembers")}。离开的成员会显示在这里。</p>
           ) : (
             <div className="room-controls-member-table-wrap">
               <table className="room-controls-member-table w-full table-fixed text-left">
@@ -299,25 +415,6 @@ function RoomInformation({
           )}
         </section>
       </div>
-      <section className="room-controls-permission-panel" aria-label={t("guestKengenGroupAria")}>
-        <PermissionSummary permissions={state.permissions} />
-        {!room.isHost && (
-          <ul className="room-controls-permissions">
-            {(["chat", "playlist", "playback"] as const).map((key) => (
-              <li key={key} data-state={state.permissions[key] ? "allowed" : "blocked"}>
-                <span>
-                  {key === "chat"
-                    ? t("chatPermission")
-                    : key === "playlist"
-                      ? t("playlistPermission")
-                      : t("playbackControl")}
-                </span>
-                <strong>{state.permissions[key] ? t("allowed") : t("blocked")}</strong>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
     </section>
   )
 }
