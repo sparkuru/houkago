@@ -2,21 +2,26 @@
   color-scheme: light;
 
   /* Primitive layer: stable raw values for the Warm Club palette and scales. */
-  --primitive-paper-50: #fffaf1;
-  --primitive-paper-100: #fffdf8;
+  --primitive-paper-50: #faf9f5;
+  --primitive-paper-100: #f5f4ed;
   --primitive-paper-0: #ffffff;
-  --primitive-paper-300: #f6f0e5;
-  --primitive-paper-500: #eee4d3;
-  --primitive-ink-900: #30291f;
-  --primitive-ink-600: #6d6253;
-  --primitive-wood-300: #d8c8b1;
-  --primitive-wood-500: #b99b74;
-  --primitive-wood-700: #8b5b2d;
-  --primitive-wood-900: #6c421f;
+  --primitive-paper-300: #e8e6dc;
+  --primitive-paper-500: #dedcd1;
+  --primitive-ink-900: #141413;
+  --primitive-ink-600: #5e5d59;
+  --primitive-ink-400: #87867f;
+  --primitive-wood-300: #dedcd1;
+  --primitive-wood-500: #c2c0b6;
+  --primitive-wood-700: #6c421f;
+  --primitive-wood-900: #4f2f14;
   --primitive-teal-700: #2f7669;
+  --primitive-teal-300: #7fb8ad;
   --primitive-red-700: #a8443f;
   --primitive-red-100: #f3d6d4;
+  --primitive-red-300: #e08a85;
   --primitive-amber-700: #b7791f;
+  --primitive-lantern-500: #d7a45e;
+  --primitive-lantern-300: #e5b978;
   --primitive-black: #000000;
   --primitive-media-950: #111111;
   --primitive-media-900: #222222;
@@ -24,15 +29,26 @@
   --primitive-provider-blue: #00a1d6;
   --primitive-white: #ffffff;
   --primitive-accent-ink: #fffaf2;
+  --primitive-studio-1000: #010102;
+  --primitive-studio-950: #0f1011;
+  --primitive-studio-900: #161719;
+  --primitive-studio-800: #1f2022;
+  --primitive-studio-hairline: #262628;
+  --primitive-studio-hairline-strong: #3a3a3d;
+  --primitive-studio-text: #f7f8f8;
+  --primitive-studio-text-muted: #a1a1a6;
+  --primitive-studio-text-subtle: #6e6e73;
   --primitive-overlay-60: rgb(0 0 0 / 60%);
   --primitive-overlay-72: rgb(0 0 0 / 72%);
   --primitive-overlay-surface: rgb(17 17 17 / 80%);
-  --primitive-shadow-soft: 0 14px 32px rgb(89 60 30 / 12%);
-  --primitive-shadow-panel: 0 8px 20px rgb(89 60 30 / 10%);
-  --primitive-shadow-floating: 0 18px 48px rgb(89 60 30 / 18%);
+  --primitive-shadow-soft: 0 14px 32px rgb(20 20 19 / 8%);
+  --primitive-shadow-panel: 0 8px 20px rgb(20 20 19 / 8%);
+  --primitive-shadow-floating: 0 18px 48px rgb(20 20 19 / 14%);
+  --primitive-radius-0: 6px;
   --primitive-radius-1: 8px;
   --primitive-radius-2: 14px;
   --primitive-radius-3: 20px;
+  --primitive-radius-pill: 999px;
   --primitive-space-1: 4px;
   --primitive-space-2: 8px;
   --primitive-space-3: 12px;
@@ -42,15 +58,15 @@
   --primitive-space-7: 48px;
   --primitive-space-8: 64px;
   --primitive-control-height: 44px;
-  --primitive-font-display: "Noto Serif CJK SC", "Songti SC", "Yu Mincho", "Hiragino Mincho ProN",
-    Georgia, serif;
-  --primitive-font-body: ui-rounded, "Hiragino Maru Gothic ProN", "Noto Sans CJK SC",
-    "Microsoft YaHei", system-ui, sans-serif;
-  --primitive-type-display: clamp(34px, 5vw, 56px);
-  --primitive-type-title: 22px;
+  --primitive-font-display: "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "Yu Mincho",
+    "Hiragino Mincho ProN", Georgia, "Times New Roman", serif;
+  --primitive-font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Noto Sans CJK SC",
+    "Hiragino Sans", "Microsoft YaHei", sans-serif;
+  --primitive-type-display: clamp(36px, 5.2vw, 64px);
+  --primitive-type-title: 24px;
   --primitive-type-body: 16px;
   --primitive-type-label: 13px;
-  --primitive-line-display: 1.08;
+  --primitive-line-display: 1.05;
   --primitive-line-body: 1.6;
   --primitive-line-compact: 1.35;
   --primitive-duration-instant: 1ms;
@@ -61,18 +77,22 @@
   --primitive-ease-exit: cubic-bezier(0.4, 0, 1, 1);
 
   /* Semantic layer: product meaning and compatibility aliases. */
-  --color-canvas: var(--primitive-paper-300);
-  --color-canvas-glow: var(--primitive-paper-50);
+  --color-canvas: var(--primitive-paper-50);
+  --color-canvas-glow: var(--primitive-paper-0);
   --color-surface: var(--primitive-paper-100);
   --color-surface-raised: var(--primitive-paper-0);
-  --color-surface-muted: var(--primitive-paper-500);
+  --color-surface-muted: var(--primitive-paper-300);
   --color-text: var(--primitive-ink-900);
   --color-text-muted: var(--primitive-ink-600);
+  --color-text-subtle: var(--primitive-ink-400);
   --color-border: var(--primitive-wood-300);
   --color-border-strong: var(--primitive-wood-500);
   --color-accent: var(--primitive-wood-700);
   --color-accent-strong: var(--primitive-wood-900);
   --color-on-accent: var(--primitive-accent-ink);
+  --color-action: var(--primitive-ink-900);
+  --color-action-hover: #30302e;
+  --color-on-action: var(--primitive-paper-50);
   --color-danger: var(--primitive-red-700);
   --color-danger-surface: var(--primitive-red-100);
   --color-warning: var(--primitive-amber-700);
@@ -212,6 +232,78 @@
   --room-composer-field-surface: var(--room-panel-raised-surface);
   --room-composer-preview-surface: var(--room-panel-surface);
   --room-composer-border: var(--room-panel-border);
+}
+
+/*
+ * Night surface: the room and cinema workspace. One theme, two surfaces.
+ * Applied on <html> while the room route is mounted so body portals inherit it.
+ */
+:root[data-theme="warm-club"][data-surface="night"] {
+  color-scheme: dark;
+
+  --color-canvas: var(--primitive-studio-1000);
+  --color-canvas-glow: #0a0b0d;
+  --color-surface: var(--primitive-studio-950);
+  --color-surface-raised: var(--primitive-studio-900);
+  --color-surface-muted: var(--primitive-studio-800);
+  --color-text: var(--primitive-studio-text);
+  --color-text-muted: var(--primitive-studio-text-muted);
+  --color-text-subtle: var(--primitive-studio-text-subtle);
+  --color-border: var(--primitive-studio-hairline);
+  --color-border-strong: var(--primitive-studio-hairline-strong);
+  --color-accent: var(--primitive-lantern-500);
+  --color-accent-strong: var(--primitive-lantern-300);
+  --color-on-accent: var(--primitive-ink-900);
+  --color-action: var(--primitive-lantern-500);
+  --color-action-hover: var(--primitive-lantern-300);
+  --color-on-action: var(--primitive-ink-900);
+  --color-danger: var(--primitive-red-300);
+  --color-danger-surface: color-mix(
+    in srgb,
+    var(--primitive-red-700) 30%,
+    var(--primitive-studio-950)
+  );
+  --color-danger-border: color-mix(in srgb, var(--color-danger) 40%, var(--color-border));
+  --color-danger-subtle: color-mix(in srgb, var(--color-surface) 86%, var(--color-danger));
+  --color-interactive-subtle: var(--color-surface-muted);
+  --color-focus-ring: var(--primitive-teal-300);
+  --color-tooltip-surface: var(--primitive-studio-800);
+  --color-tooltip-text: var(--primitive-studio-text);
+
+  /* Composite recipes resolve where declared, so the night surface re-declares them. */
+  --shadow-soft: none;
+  --shadow-panel: none;
+  --shadow-floating: 0 24px 64px rgb(0 0 0 / 60%);
+  --elevation-card: none;
+  --elevation-panel: none;
+  --elevation-floating: var(--shadow-floating);
+  --room-canvas-background: var(--color-canvas);
+  --room-stage-surface: var(--primitive-studio-950);
+  --room-media-border: var(--primitive-studio-hairline-strong);
+  --room-panel-surface: var(--primitive-studio-950);
+  --room-panel-raised-surface: var(--primitive-studio-900);
+  --room-panel-muted-surface: var(--primitive-studio-800);
+  --room-panel-border: var(--primitive-studio-hairline);
+  --room-panel-border-strong: var(--primitive-studio-hairline-strong);
+  --room-panel-elevation: none;
+  --room-floating-elevation: var(--elevation-floating);
+  --room-status-accent: var(--color-accent);
+  --room-queue-row-surface: var(--primitive-studio-900);
+  --room-queue-row-border: var(--primitive-studio-hairline);
+  --room-queue-current-surface: var(--primitive-studio-800);
+  --room-queue-current-border: var(--color-accent);
+  --room-queue-control-surface: var(--primitive-studio-800);
+  --room-queue-control-hover: #2a2b2e;
+  --room-queue-primary-surface: var(--color-action);
+  --room-queue-primary-hover: var(--color-action-hover);
+  --room-queue-primary-text: var(--color-on-action);
+  --room-queue-danger-surface: var(--color-danger-surface);
+  --room-queue-danger-border: var(--color-danger-border);
+  --room-queue-feedback-surface: var(--primitive-studio-800);
+  --room-composer-surface: var(--primitive-studio-900);
+  --room-composer-field-surface: var(--primitive-studio-800);
+  --room-composer-preview-surface: var(--primitive-studio-950);
+  --room-composer-border: var(--primitive-studio-hairline);
 }
 
 html {
