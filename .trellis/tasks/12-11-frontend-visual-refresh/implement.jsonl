@@ -1,0 +1,13 @@
+{"file": ".trellis/spec/trellis-plus/index.md", "reason": "Trellis Plus 项目策略入口；本任务涉及前端可见改动，需要按索引加载适用细节"}
+{"file": ".trellis/spec/trellis-plus/visual-experience.md", "reason": "视觉与体验合同：八维自检、品牌方向、token/组件契约与验收要求"}
+{"file": ".trellis/spec/trellis-plus/frontend.md", "reason": "前端集成策略：项目本地 UUPM 与已批准设计决策的使用方式"}
+{"file": ".trellis/spec/trellis-plus/validation.md", "reason": "验证与人工评审流程：桌面/手机检查与提交前门禁"}
+{"file": ".trellis/spec/trellis-plus/development.md", "reason": "开发与预览环境：必须复用 dx、Docker 内执行命令与预览生命周期"}
+{"file": ".trellis/spec/frontend/component-guidelines.md", "reason": "React 组件与 UI 原语约定，重构 components/ui 时必须遵守"}
+{"file": ".trellis/spec/frontend/directory-structure.md", "reason": "前端目录与模块边界，决定新组件放置位置"}
+{"file": ".trellis/spec/frontend/quality-guidelines.md", "reason": "前端质量标准、构建/测试命令与提交门禁"}
+{"file": ".trellis/spec/houkago-kyoushitsu-react/frontend/index.md", "reason": "React 包规范入口：路由、运行时、媒体与共享模块的边界"}
+{"file": ".trellis/spec/houkago-kyoushitsu-react/frontend/room-runtime.md", "reason": "房间运行时契约：入室、WS 权威、命令与媒体边界，重构 UI 时不可改变"}
+{"file": ".trellis/spec/houkago-kyoushitsu-react/frontend/media-provider-danmaku.md", "reason": "播放器生命周期、授权同步、provider 授权与弹幕 overlay 的现有契约"}
+{"file": ".trellis/spec/houkago-kyoushitsu-core/frontend/index.md", "reason": "核心包规范入口：主题 token 与共享浏览器模块的归属"}
+{"file": ".trellis/tasks/12-11-frontend-visual-refresh/research/design-references.md", "reason": "Anthropic/Linear 参考 token 与适配结论，实施 token 与组件时的直接依据"}

@@ -1,0 +1,10 @@
+{"file": ".trellis/spec/trellis-plus/index.md", "reason": "Trellis Plus 项目策略入口；检查时确认适用细节已加载"}
+{"file": ".trellis/spec/trellis-plus/visual-experience.md", "reason": "八维视觉自检与品牌/可访问性/响应式验收标准"}
+{"file": ".trellis/spec/trellis-plus/frontend.md", "reason": "前端集成策略与已批准设计决策"}
+{"file": ".trellis/spec/trellis-plus/validation.md", "reason": "提交前的桌面/手机验证与人工评审要求"}
+{"file": ".trellis/spec/frontend/quality-guidelines.md", "reason": "质量门禁：lint、类型、测试与构建"}
+{"file": ".trellis/spec/frontend/component-guidelines.md", "reason": "组件可访问性、命名与复用约定"}
+{"file": ".trellis/spec/houkago-kyoushitsu-react/frontend/index.md", "reason": "React 包边界与运行时契约入口"}
+{"file": ".trellis/spec/houkago-kyoushitsu-react/frontend/room-runtime.md", "reason": "检查房间行为契约未被 UI 重构破坏"}
+{"file": ".trellis/spec/houkago-kyoushitsu-react/frontend/media-provider-danmaku.md", "reason": "检查播放器、provider 与弹幕挂点未被重构破坏"}
+{"file": ".trellis/tasks/12-11-frontend-visual-refresh/research/design-references.md", "reason": "对照参考 token 与适配结论检查最终视觉体系"}
