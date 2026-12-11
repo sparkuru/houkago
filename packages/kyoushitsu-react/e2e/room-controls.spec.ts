@@ -207,21 +207,26 @@ async function expectNoHorizontalOverflow(page: import("@playwright/test").Page)
 }
 
 async function expectRoomTextWithinViewport(page: import("@playwright/test").Page, width: number) {
-  const textBounds = await page
-    .locator(
-      ".room-topbar h1, .room-row strong, .room-member-name, .room-current-empty h2, .room-waiting-hint, .room-source-section h3, .room-form label, .room-chat-form label, .danmaku-source-panel summary, .danmaku-display-settings label, .danmaku-display-settings legend",
-    )
-    .evaluateAll((elements) =>
-      elements.flatMap((element) => {
-        const range = document.createRange()
-        range.selectNodeContents(element)
-        return [...range.getClientRects()].map((rect) => ({ left: rect.left, right: rect.right }))
-      }),
-    )
-  for (const rect of textBounds) {
-    expect(rect.left).toBeGreaterThanOrEqual(0)
-    expect(rect.right).toBeLessThanOrEqual(width)
+  const tabs = page.locator(".room-rail-tabs")
+  for (const tab of ["交流", "弹幕", "出席"]) {
+    await tabs.getByRole("tab", { name: tab, exact: true }).click()
+    const textBounds = await page
+      .locator(
+        ".room-topbar h1, .room-row strong, .room-member-name, .room-current-empty h2, .room-waiting-hint, .room-source-section h3, .room-form label, .room-chat-form label, .danmaku-source-panel summary, .danmaku-display-settings label, .danmaku-display-settings legend",
+      )
+      .evaluateAll((elements) =>
+        elements.flatMap((element) => {
+          const range = document.createRange()
+          range.selectNodeContents(element)
+          return [...range.getClientRects()].map((rect) => ({ left: rect.left, right: rect.right }))
+        }),
+      )
+    for (const rect of textBounds) {
+      expect(rect.left).toBeGreaterThanOrEqual(0)
+      expect(rect.right).toBeLessThanOrEqual(width)
+    }
   }
+  await tabs.getByRole("tab", { name: "交流", exact: true }).click()
 }
 
 async function expectRoomColumnLayout(
@@ -348,30 +353,6 @@ async function expectChatDockGeometry(page: import("@playwright/test").Page, cin
       const { x, y, width, height, right, bottom } = element.getBoundingClientRect()
       return { x, y, width, height, right, bottom }
     }
-    const rail = document.querySelector(".room-chat-rail")
-    const grid = document.querySelector(".room-grid")
-    const form = document.querySelector(".room-chat-form")
-    const player = document.querySelector(".room-current .player-stage")
-    const queue = document.querySelector(".room-queue")
-    const launcher = document.querySelector(".room-speed-dial-launcher")
-    const feed = document.querySelector(".room-chat-rail .room-feed")
-    const attendance = document.querySelector(".room-dock-attendance")
-    const danmaku = document.querySelector(".room-dock .danmaku-feature")
-    const chat = document.querySelector(".room-dock .room-chat-panel")
-    if (
-      !rail ||
-      !grid ||
-      !form ||
-      !player ||
-      !queue ||
-      !launcher ||
-      !feed ||
-      !attendance ||
-      !danmaku ||
-      !chat
-    ) {
-      throw new Error("Missing chat dock layout element")
-    }
     function overlaps(left: ReturnType<typeof measure>, right: ReturnType<typeof measure>) {
       return (
         left.x < right.right &&
@@ -379,6 +360,36 @@ async function expectChatDockGeometry(page: import("@playwright/test").Page, cin
         left.y < right.bottom &&
         left.bottom > right.y
       )
+    }
+    const rail = document.querySelector(".room-chat-rail")
+    const grid = document.querySelector(".room-grid")
+    const tabs = document.querySelector(".room-rail-tabs")
+    const activeTab = document.querySelector('.room-rail-tabs [role="tab"][aria-selected="true"]')
+    const chat = document.querySelector("#rail-panel-chat")
+    const chatCard = document.querySelector("#rail-panel-chat .room-chat-panel")
+    const danmaku = document.querySelector("#rail-panel-danmaku")
+    const members = document.querySelector("#rail-panel-members")
+    const form = document.querySelector(".room-chat-form")
+    const player = document.querySelector(".room-current .player-stage")
+    const queue = document.querySelector(".room-queue")
+    const launcher = document.querySelector(".room-speed-dial-launcher")
+    const feed = document.querySelector(".room-chat-rail .room-feed")
+    if (
+      !rail ||
+      !grid ||
+      !tabs ||
+      !activeTab ||
+      !chat ||
+      !chatCard ||
+      !danmaku ||
+      !members ||
+      !form ||
+      !player ||
+      !queue ||
+      !launcher ||
+      !feed
+    ) {
+      throw new Error("Missing chat dock layout element")
     }
     return {
       viewport: { width: innerWidth, height: innerHeight },
@@ -389,15 +400,17 @@ async function expectChatDockGeometry(page: import("@playwright/test").Page, cin
         measure(rail).bottom -
         Number.parseFloat(getComputedStyle(rail).paddingBottom) -
         Number.parseFloat(getComputedStyle(rail).borderBottomWidth),
-      attendance: measure(attendance),
-      danmaku: measure(danmaku),
+      tabs: measure(tabs),
+      activeTab: activeTab.textContent?.trim(),
       chat: measure(chat),
       chatInnerBottom:
-        measure(chat).bottom -
-        Number.parseFloat(getComputedStyle(chat).paddingBottom) -
-        Number.parseFloat(getComputedStyle(chat).borderBottomWidth),
-      grid: measure(grid),
+        measure(chatCard).bottom -
+        Number.parseFloat(getComputedStyle(chatCard).paddingBottom) -
+        Number.parseFloat(getComputedStyle(chatCard).borderBottomWidth),
+      danmakuHidden: danmaku.hasAttribute("hidden"),
+      membersHidden: members.hasAttribute("hidden"),
       form: measure(form),
+      grid: measure(grid),
       player: measure(player),
       queue: measure(queue),
       launcher: measure(launcher),
@@ -420,9 +433,12 @@ async function expectChatDockGeometry(page: import("@playwright/test").Page, cin
   expect(geometry.railBorderTop).toBe("1px")
   expect(geometry.rail.x - geometry.grid.right).toBeGreaterThanOrEqual(8)
   expect(geometry.rail.x - geometry.grid.right).toBeLessThanOrEqual(20)
-  expect(geometry.attendance.y).toBeGreaterThanOrEqual(geometry.rail.y)
-  expect(geometry.danmaku.y).toBeGreaterThanOrEqual(geometry.attendance.bottom)
-  expect(geometry.chat.y).toBeGreaterThanOrEqual(geometry.danmaku.bottom)
+  expect(geometry.activeTab).toBe("交流")
+  expect(geometry.danmakuHidden).toBe(true)
+  expect(geometry.membersHidden).toBe(true)
+  expect(geometry.tabs.y).toBeGreaterThanOrEqual(geometry.rail.y)
+  expect(geometry.tabs.right).toBeLessThanOrEqual(geometry.rail.right)
+  expect(geometry.chat.y).toBeGreaterThanOrEqual(geometry.tabs.bottom)
   expect(geometry.chat.bottom).toBeLessThanOrEqual(geometry.rail.bottom)
   expect(Math.abs(geometry.chat.bottom - geometry.railInnerBottom)).toBeLessThanOrEqual(1)
   expect(Math.abs(geometry.form.bottom - geometry.chatInnerBottom)).toBeLessThanOrEqual(1)
@@ -439,6 +455,15 @@ async function expectChatDockGeometry(page: import("@playwright/test").Page, cin
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     .toBe(true)
+
+  const tabs = page.locator(".room-rail-tabs")
+  await tabs.getByRole("tab", { name: "弹幕" }).click()
+  await expect(page.locator("#rail-panel-danmaku")).toBeVisible()
+  await expect(page.locator("#rail-panel-chat")).toBeHidden()
+  await tabs.getByRole("tab", { name: "出席" }).click()
+  await expect(page.locator("#rail-panel-members")).toBeVisible()
+  await tabs.getByRole("tab", { name: "交流" }).click()
+  await expect(page.locator("#rail-panel-chat")).toBeVisible()
 }
 
 async function expectDockPinnedWhileScrolling(page: import("@playwright/test").Page) {
@@ -1319,12 +1344,14 @@ test("room refinement keeps empty stage, queue-first sources and enlarged text r
     return { listBottom: list?.bottom ?? Number.POSITIVE_INFINITY, sourceTop: source?.top ?? 0 }
   })
   expect(order.listBottom).toBeLessThan(order.sourceTop)
+  await page.getByRole("tab", { name: "弹幕", exact: true }).click()
   await page.locator(".danmaku-source-panel summary").click()
   await expect(page.getByLabel("弹幕设置", { exact: true })).toBeVisible()
   const settingsTargets = await page
     .locator(".danmaku-display-settings input, .danmaku-display-settings label")
     .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height))
   for (const height of settingsTargets) expect(height).toBeGreaterThanOrEqual(44)
+  await page.getByRole("tab", { name: "交流", exact: true }).click()
   await expectLauncherWithinViewport(page)
   for (const width of [320, 375, 768, 812, 850, 851, 1199, 1200, 1280, 1440]) {
     await resizeViewport(page, { width, height: 900 })
@@ -1523,6 +1550,12 @@ test("free launcher placement preserves attendance and composer targets", async 
         "#chat-message",
         ".room-chat-form button:last-child",
       ]) {
+        await page
+          .getByRole("tab", {
+            name: selector === ".room-dock-attendance h2" ? "出席" : "交流",
+            exact: true,
+          })
+          .click()
         const target = page.locator(selector)
         await target.scrollIntoViewIfNeeded()
         const box = await target.boundingBox()
@@ -1538,10 +1571,13 @@ test("free launcher placement preserves attendance and composer targets", async 
           if (feed) feed.scrollTop = feed.scrollHeight
         })
         await expectLauncherCenter(page, x, y)
-        await page.locator(".danmaku-source-panel summary").click()
+        await page.getByRole("tab", { name: "弹幕", exact: true }).click()
+        // The launcher intentionally overlaps content; toggle underneath it by keyboard.
+        await page.locator(".danmaku-source-panel summary").press("Enter")
         await expectLauncherCenter(page, x, y)
-        await page.locator(".danmaku-source-panel summary").click()
+        await page.locator(".danmaku-source-panel summary").press("Enter")
         await expectLauncherCenter(page, x, y)
+        await page.getByRole("tab", { name: "交流", exact: true }).click()
         await page.screenshot({
           path: info.outputPath(
             `free-${viewport.width}-${cinema ? "cinema" : "normal"}-${selector.includes("h2") ? "attendance" : selector.includes("chat-message") ? "input" : "send"}.png`,

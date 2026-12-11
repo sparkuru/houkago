@@ -529,8 +529,10 @@ test("fullscreen keeps one viewport-safe control set and a shared two-client com
       .not.toBeCloseTo(0.3)
     await closePlayerSettings(guest)
 
+    await page.getByRole("tab", { name: "弹幕", exact: true }).click()
     await page.locator(".danmaku-source-panel summary").click()
     await page.getByLabel("弹幕大小", { exact: true }).fill("1.5")
+    await page.getByRole("tab", { name: "交流", exact: true }).click()
     await page.locator("#chat-message").fill("mode draft")
     for (const mode of ["web", "native"] as const) {
       await clickPlayerControl(

@@ -180,6 +180,7 @@ test("timeline precedence, local XML overlay, proposal and manual correction", a
   await item.row.getByRole("button", { name: "设为当前" }).click()
   await expect(page.getByRole("heading", { name: "M5 danmaku fixture" })).toBeVisible()
   const panel = page.locator(".danmaku-source-panel")
+  await page.getByRole("tab", { name: "弹幕", exact: true }).click()
   await panel.locator("summary").click()
   const stored = panel.getByRole("button", { name: new RegExp(`存储弹幕 ${itemId}`) })
   const official = panel.getByRole("button", { name: new RegExp(`官方弹幕 ${itemId}`) })
@@ -261,6 +262,7 @@ test("a late candidate response cannot repaint an older selected item", async ({
   pendingItem = second.id
   await first.row.getByRole("button", { name: "设为当前" }).click()
   const panel = page.locator(".danmaku-source-panel")
+  await page.getByRole("tab", { name: "弹幕", exact: true }).click()
   await panel.locator("summary").click()
   await expect(
     panel.getByRole("button", { name: new RegExp(`存储弹幕 ${first.id}`) }),
