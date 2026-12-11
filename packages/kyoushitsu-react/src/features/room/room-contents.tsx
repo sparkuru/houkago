@@ -23,6 +23,7 @@ export function RoomContents({ room }: { room: RoomRuntime }) {
   const [danmakuControlsContainer, setDanmakuControlsContainer] = useState<HTMLElement | null>(null)
   const [danmakuSettingsContainer, setDanmakuSettingsContainer] = useState<HTMLElement | null>(null)
   const [controlsShown, setControlsShown] = useState(true)
+  const [railTab, setRailTab] = useState<"chat" | "danmaku" | "members">("chat")
   const entered = state.admission === "entered"
   const canQueue = room.can("playlist")
   const current = state.current ?? state.queue.find((item) => item.id === state.currentId) ?? null
@@ -255,43 +256,104 @@ export function RoomContents({ room }: { room: RoomRuntime }) {
           </div>
           <div className="room-side" inert={playerFullscreen}>
             <div className="room-chat-rail room-dock">
-              <Card className="room-dock-attendance">
-                <h2>
-                  {t("shusseki")} · {state.members.length}
-                </h2>
-                <ul className="room-list room-attendance-list">
-                  {state.members.map((member) => (
-                    <li key={member.id} data-role={member.yakuwari}>
-                      <span className="room-member-name">{member.nickname}</span>
-                      <span className="room-member-role">
-                        {member.yakuwari === "buchou" ? t("buchouRole") : t("memberYakuwari")}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-              <DanmakuFeature
-                roomId={room.roomId}
-                identityId={room.identityId}
-                current={current}
-                roomDefaults={state.danmakuDefaults}
-                defaultsAuthoritative={state.danmakuDefaultsAuthoritative}
-                isHost={room.isHost}
-                canManageRoomDefault={room.isHost && room.can("playlist")}
-                chat={state.chat}
-                names={state.names}
-                mediaTime={mediaTime}
-                overlayContainer={overlayContainer}
-                controlsContainer={danmakuControlsContainer}
-                settingsContainer={playerFullscreen ? danmakuSettingsContainer : null}
-                controlsShown={controlsShown}
-                fingerprint={fingerprint}
-              />
-              <ChatPanel
-                room={room}
-                state={state}
-                composerContainer={playerFullscreen ? composerContainer : null}
-              />
+              <div
+                className="room-rail-tabs"
+                role="tablist"
+                aria-label="部室侧栏"
+                onKeyDown={(event) => {
+                  if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return
+                  event.preventDefault()
+                  const ids = ["chat", "danmaku", "members"] as const
+                  const index = ids.indexOf(railTab)
+                  const next =
+                    ids[(index + (event.key === "ArrowRight" ? 1 : ids.length - 1)) % ids.length] ??
+                    "chat"
+                  setRailTab(next)
+                  document.getElementById(`rail-tab-${next}`)?.focus()
+                }}
+              >
+                {(
+                  [
+                    { id: "chat", label: "交流" },
+                    { id: "danmaku", label: "弹幕" },
+                    { id: "members", label: "出席" },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    id={`rail-tab-${tab.id}`}
+                    aria-selected={railTab === tab.id}
+                    aria-controls={`rail-panel-${tab.id}`}
+                    tabIndex={railTab === tab.id ? 0 : -1}
+                    onClick={() => setRailTab(tab.id)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+              <div
+                id="rail-panel-chat"
+                role="tabpanel"
+                aria-labelledby="rail-tab-chat"
+                className="room-rail-panel"
+                hidden={railTab !== "chat"}
+              >
+                <ChatPanel
+                  room={room}
+                  state={state}
+                  composerContainer={playerFullscreen ? composerContainer : null}
+                />
+              </div>
+              <div
+                id="rail-panel-danmaku"
+                role="tabpanel"
+                aria-labelledby="rail-tab-danmaku"
+                className="room-rail-panel"
+                hidden={railTab !== "danmaku"}
+              >
+                <DanmakuFeature
+                  roomId={room.roomId}
+                  identityId={room.identityId}
+                  current={current}
+                  roomDefaults={state.danmakuDefaults}
+                  defaultsAuthoritative={state.danmakuDefaultsAuthoritative}
+                  isHost={room.isHost}
+                  canManageRoomDefault={room.isHost && room.can("playlist")}
+                  chat={state.chat}
+                  names={state.names}
+                  mediaTime={mediaTime}
+                  overlayContainer={overlayContainer}
+                  controlsContainer={danmakuControlsContainer}
+                  settingsContainer={playerFullscreen ? danmakuSettingsContainer : null}
+                  controlsShown={controlsShown}
+                  fingerprint={fingerprint}
+                />
+              </div>
+              <div
+                id="rail-panel-members"
+                role="tabpanel"
+                aria-labelledby="rail-tab-members"
+                className="room-rail-panel"
+                hidden={railTab !== "members"}
+              >
+                <Card className="room-dock-attendance">
+                  <h2>
+                    {t("shusseki")} · {state.members.length}
+                  </h2>
+                  <ul className="room-list room-attendance-list">
+                    {state.members.map((member) => (
+                      <li key={member.id} data-role={member.yakuwari}>
+                        <span className="room-member-name">{member.nickname}</span>
+                        <span className="room-member-role">
+                          {member.yakuwari === "buchou" ? t("buchouRole") : t("memberYakuwari")}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              </div>
             </div>
           </div>
           <div className="room-queue" inert={playerFullscreen}>

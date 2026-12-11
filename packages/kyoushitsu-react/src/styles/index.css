@@ -2568,6 +2568,63 @@ a {
   background: var(--color-surface-raised);
 }
 
+/* Rail tabs -------------------------------------------------------------- */
+.room-chat-rail {
+  display: flex;
+  flex-direction: column;
+  align-content: stretch;
+  overflow: hidden;
+}
+.room-rail-tabs {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 8px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+.room-rail-tabs button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast)
+    var(--ease-standard);
+}
+.room-rail-tabs button:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+.room-rail-tabs button[aria-selected="true"] {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+.room-rail-panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.room-rail-panel[hidden] {
+  display: none;
+}
+.room-rail-panel .room-chat-panel {
+  flex: 1 1 0;
+}
+.room-rail-panel .danmaku-feature {
+  overflow-y: auto;
+}
+.room-rail-panel .room-dock-attendance {
+  overflow-y: auto;
+}
+
 /* Presence summary ------------------------------------------------------- */
 .room-presence {
   display: flex;
