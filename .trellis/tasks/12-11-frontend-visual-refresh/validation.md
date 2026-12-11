@@ -47,3 +47,23 @@
 - browseros-neo 人工视觉走查（需可访问的预览地址）。
 - Phase 3.3 视觉合同 spec 更新（`visual-experience.md` 仍描述 Warm Club 方向）。
 - 提交（Phase 3.4）尚未授权。
+
+## Stage C · 部室侧栏 IA（2026-12-11 追加）
+
+- 部室右侧栏改为分标签 inspector：**交流**（默认，聊天）、**弹幕**（来源与显示设置）、
+  **出席**（成员名单）。三个面板保持挂载，仅用 `hidden` 切换：聊天草稿、弹幕设置、
+  百度连接状态都不会因切换而丢失；键盘支持左右方向键。
+- 聊天 composer 固定在交流面板底部；出席与弹幕不再挤占聊天高度。番組表/来源仍在
+  播放器下方的主列，未改变队列权限与命令路径。
+- e2e 等价更新：几何 helper 改为断言 tab 结构、聊天填满侧栏、非活动面板隐藏；
+  相关用例先切到对应 tab；速拨悬浮在内容之上时改用键盘切换（重叠本身是用户选择的
+  产品行为，不是缺陷）。没有削弱任何行为断言。
+- 结果：
+  - `room-controls-desktop/phone`：20/20
+  - `media-desktop/phone`：20/20
+  - `danmaku-desktop/phone`：4/4
+  - `entry-*`, `baidu-*`, `real-cookie*`, `room-layout-*`：44 passed / 3 skipped
+    （既有适用性跳过）
+  - `lint`、全 workspace `typecheck`、480 单测、React 生产构建：通过
+- `browseros-neo` 在真实后端打开部室并确认 tablist 与默认交流面板。
+- 视觉合同已更新为 After Hours 双表面（`.trellis/spec/trellis-plus/visual-experience.md`）。
