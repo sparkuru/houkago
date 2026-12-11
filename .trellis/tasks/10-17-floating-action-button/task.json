@@ -21,7 +21,7 @@
   "children": [
     "10-17-room-controls-subpage"
   ],
-  "parent": "10-12-room-player-experience",
+  "parent": null,
   "relatedFiles": [],
   "notes": "",
   "meta": {}
