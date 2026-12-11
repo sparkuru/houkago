@@ -8,8 +8,8 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-2.md`
-- **Total Sessions**: 84
-- **Last Active**: 2026-10-21
+- **Total Sessions**: 85
+- **Last Active**: 2026-12-11
 <!-- @@@/auto:current-status -->
 
 ---
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-2.md` | ~613 | Active |
+| `journal-2.md` | ~649 | Active |
 | `journal-1.md` | ~1989 | Archived |
 <!-- @@@/auto:active-documents -->
 
@@ -30,6 +30,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 85 | 2026-12-11 | 打磨悬浮按钮与控制中心并归档房间播放器任务 | `dcc0996` | `k-on` |
 | 84 | 2026-10-21 | 统一同源 /api 入口并完成归档 | `65e53d0` | `k-on` |
 | 83 | 2026-10-21 | 房间控制子页面视觉优化收尾 | `20069b9` | `k-on` |
 | 82 | 2026-10-21 | Preview console style completed and archived | `f902206` | `k-on` |

@@ -611,3 +611,39 @@ Completed and archived 10-21-preview-console-style with owner approval; archive 
 ### Next Steps
 
 - 本任务已关闭；其他任务保持原状态，等待用户选择。
+
+
+## Session 85: 打磨悬浮按钮与控制中心并归档房间播放器任务
+<!-- trellis-session: v=2 fp=395239ab7f4d2c74 -->
+
+**Date**: 2026-12-11
+**Task**: 打磨悬浮按钮与控制中心并归档房间播放器任务
+**Branch**: `k-on`
+
+### Summary
+
+完成悬浮按钮/快捷菜单与控制中心打磨，提交 dcc0996，并归档 10-12-room-player-experience（e6e561a）与 10-17-floating-action-button（761a3d0）。
+
+### Main Changes
+
+- 悬浮按钮：拖动、点击、键盘/触控、菜单上下展开、safe-area、响应式与 reduced-motion 状态收口。
+- 控制中心重构为概览/访问与权限/成员三栏；入室方式、权限明细、入室申请与成员移除增加等待/成功/失败反馈。
+- 房间链接复制增加失败回退与手动复制提示；命令确认通过 revision 关联到对应操作。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `dcc0996` | feat(room): refine floating action menu and room controls |
+
+### Testing
+
+- [OK] biome check 290 文件通过；七个工作区 typecheck 通过。本机无 bun，未重跑单元测试；浏览器矩阵沿用最终源码上的 14/14 记录。
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 两个任务已归档，无活动任务；推送与部署仍未授权。
