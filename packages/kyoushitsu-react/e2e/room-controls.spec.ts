@@ -1660,3 +1660,88 @@ test("free launcher placement preserves attendance and composer targets", async 
   expect(menu.y + menu.height).toBeLessThanOrEqual(762)
   await launcher.press("Escape")
 })
+
+test("watch together keeps video visible and follows chat without interrupting history", async ({
+  page,
+  browser,
+}, info) => {
+  const id = await createRoom(page)
+  await addCurrentItem(page, id)
+  if (info.project.name === "room-controls-phone") {
+    await page.locator("#source-url").scrollIntoViewIfNeeded()
+    await expect(page.locator(".player-stage")).toBeInViewport({ ratio: 0.9, timeout: 2000 })
+  }
+  const guest = await browser.newPage({ baseURL: new URL(page.url()).origin })
+  try {
+    await registerViewer(guest)
+    await guest.goto(page.url())
+    const feed = page.locator(".room-feed")
+    const input = page.locator("#chat-message")
+    const remote = guest.locator("#chat-message")
+    await expect(remote).toBeEnabled()
+    await input.fill("保留草稿")
+    for (let i = 0; i < 12; i++) {
+      await remote.fill("一起看".repeat(20) + i)
+      await remote.press("Enter")
+    }
+    await expect(feed.locator("li")).toHaveCount(12)
+    const atEnd = () => feed.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop)
+    await expect.poll(atEnd, { timeout: 2000 }).toBeLessThan(2)
+    await feed.evaluate((el) => {
+      el.scrollTop = 0
+    })
+    await page.getByRole("tab", { name: "出席" }).click()
+    await remote.fill("看到这里了吗")
+    await remote.press("Enter")
+    await expect(feed).toContainText("看到这里了吗")
+    await page.getByRole("tab", { name: "交流" }).click()
+    await expect(input).toHaveValue("保留草稿")
+    expect(await feed.evaluate((el) => el.scrollTop)).toBe(0)
+    await page.getByRole("button", { name: "新消息" }).click()
+    await expect.poll(atEnd).toBeLessThan(2)
+    await feed.evaluate((el) => {
+      el.scrollTop = 0
+    })
+    await input.press("Enter")
+    await expect(feed.locator("li").last()).toContainText("保留草稿")
+    await expect.poll(atEnd).toBeLessThan(2)
+  } finally {
+    await guest.close()
+  }
+})
+
+test("chat retains the visible history line when older messages expire", async ({ page }) => {
+  let inject: (start: number, end: number) => void = () => {
+    throw new Error("Room socket missing")
+  }
+  await page.routeWebSocket(/\/api\/ws(?:\?.*)?$/, (socket) => {
+    socket.connectToServer()
+    inject = (start, end) => {
+      for (let i = start; i < end; i++)
+        socket.send(
+          JSON.stringify({
+            type: "OSHABERI",
+            senderId: "viewer",
+            ts: Date.now() + i,
+            payload: { content: `第${i}条消息` },
+          }),
+        )
+    }
+  })
+  await createRoom(page)
+  const feed = page.locator(".room-feed")
+  inject(0, 200)
+  await expect(feed.locator("li")).toHaveCount(200)
+  const line = feed.getByText("第90条消息", { exact: false })
+  await line.evaluate((el) => el.scrollIntoView({ block: "center" }))
+  const offset = () =>
+    line.evaluate(
+      (el) => el.getBoundingClientRect().top - (el.parentElement?.getBoundingClientRect().top ?? 0),
+    )
+  await expect(line).toBeInViewport()
+  const before = await offset()
+  inject(200, 205)
+  await expect(feed.locator("li").first()).toContainText("第5条消息")
+  await expect(page.getByRole("button", { name: "新消息" })).toBeVisible()
+  await expect.poll(async () => Math.abs((await offset()) - before)).toBeLessThan(1)
+})

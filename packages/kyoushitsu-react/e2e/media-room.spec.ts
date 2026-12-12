@@ -173,6 +173,8 @@ test("source, subtitle, seek, rate, cinema and fullscreen controls stay in the p
 }) => {
   await serveMedia(page)
   const roomId = await createAdmittedRoom(page)
+  // HLS may preload the subtitle manifest before the user selects a track.
+  const subtitleRequest = page.waitForRequest((request) => request.url().includes("sub-en.m3u8"))
   await addAndSelect(page, roomId, "hls", {
     url: `${mediaOrigin}/master.m3u8`,
     sources: [{ name: "Alternate", url: `${mediaOrigin}/clip.m3u8?alt=1` }],
@@ -186,10 +188,18 @@ test("source, subtitle, seek, rate, cinema and fullscreen controls stay in the p
   await page.keyboard.press("Space")
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.paused)).toBe(false)
 
-  const subtitleRequest = page.waitForRequest((request) => request.url().includes("sub-en.m3u8"))
   await revealPlayerControl(page, page.getByTestId("player-subtitle"))
   await page.getByTestId("player-subtitle").selectOption({ label: "English" })
   await subtitleRequest
+  await expect
+    .poll(() =>
+      video.evaluate((el: HTMLVideoElement) =>
+        Array.from(el.textTracks).some(
+          (track) => track.mode === "showing" && !!track.activeCues?.length,
+        ),
+      ),
+    )
+    .toBe(true)
   await page.getByTestId("player-rate").selectOption("1.5")
   await closePlayerSettings(page)
   await expect
@@ -756,5 +766,81 @@ test("fullscreen idle controls wake through keyboard and touch, preserve IME and
     await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe("")
   } finally {
     await controller.close()
+  }
+})
+
+test("invitation to next programme across phone and desktop", async ({ page, browser }, info) => {
+  await serveMedia(page)
+  const roomId = await createAdmittedRoom(page)
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (text: string) => {
+          document.documentElement.dataset.invitation = text
+        },
+      },
+    })
+  })
+  await page.getByRole("button", { name: "邀请朋友" }).click()
+  const invitation = await page.locator("html").getAttribute("data-invitation")
+  expect(invitation).toBe(page.url())
+  await page.getByRole("button", { name: "添加影片" }).click()
+  await expect(page.locator("#room-source-kind")).toBeFocused()
+  const phone = info.project.name === "media-desktop"
+  const guest = await browser.newPage({
+    baseURL: new URL(page.url()).origin,
+    isMobile: phone,
+    hasTouch: phone,
+    viewport: phone ? { width: 375, height: 812 } : { width: 1280, height: 900 },
+  })
+  try {
+    await serveMedia(guest)
+    await registerViewer(guest)
+    await addAndSelect(page, roomId, "direct")
+    await expect(page.getByRole("button", { name: "邀请朋友" })).toHaveCount(0)
+    const toggle = page.getByTestId("player-play-toggle")
+    await clickPlayerControl(page, toggle)
+    const video = (target: Page) => target.locator(".player-screen video")
+    const time = (target: Page) => video(target).evaluate((v: HTMLVideoElement) => v.currentTime)
+    await expect.poll(() => time(page)).toBeGreaterThan(0.5)
+    await guest.goto(invitation ?? "")
+    await guest.getByRole("button", { name: "点击参加放映" }).click()
+    await expect(page.locator(".room-current .card-kicker")).toContainText("同伴加入")
+    await expect(guest.getByTestId("player-play-toggle")).toBeDisabled()
+    await expect.poll(() => time(guest)).toBeGreaterThan(0.5)
+    await clickPlayerControl(page, toggle)
+    await expect.poll(() => video(guest).evaluate((v: HTMLVideoElement) => v.paused)).toBe(true)
+    await page.getByTestId("player-seek").fill("6")
+    await expect.poll(async () => Math.abs((await time(guest)) - 6)).toBeLessThan(1)
+    await clickPlayerControl(page, toggle)
+    await expect.poll(() => time(guest)).toBeGreaterThan(6.1)
+    await page.locator("#chat-message").fill("换一集吗")
+    await page.locator("#chat-message").press("Enter")
+    await expect(guest.locator(".room-feed")).toContainText("换一集吗")
+    const input = guest.locator("#chat-message")
+    await input.fill("好呀")
+    await clickPlayerControl(guest, guest.getByTestId("player-web-fullscreen"))
+    await guest.getByRole("button", { name: "打开全屏交流" }).click()
+    await expect(input).toHaveValue("好呀")
+    const form = guest.locator(".room-chat-form")
+    await form.getByRole("button", { name: "弹幕", exact: true }).click()
+    await expect(page.locator(".room-feed")).toContainText("好呀")
+    await input.fill("下一集")
+    await guest
+      .getByRole("region", { name: "全屏交流", exact: true })
+      .getByRole("button", { name: "关闭", exact: true })
+      .click()
+    await clickPlayerControl(guest, guest.getByTestId("player-web-fullscreen"))
+    await expect(input).toHaveValue("下一集")
+    await addAndSelect(page, roomId, "hls")
+    await expect(guest.getByRole("heading", { name: "M5 hls fixture" })).toBeVisible()
+    await expect(input).toHaveValue("下一集")
+    for (const target of [page, guest]) {
+      await expect
+        .poll(() => video(target).evaluate((v: HTMLVideoElement) => v.readyState))
+        .toBeGreaterThanOrEqual(2)
+    }
+  } finally {
+    await guest.close()
   }
 })

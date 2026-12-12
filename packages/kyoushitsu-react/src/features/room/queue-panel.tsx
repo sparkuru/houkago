@@ -11,7 +11,7 @@ export function QueuePanel({ room, state }: { room: RoomRuntime; state: RoomStat
   const pendingCount = state.queue.filter((item) => item.id !== state.currentId).length
   return (
     <Card className="room-queue-panel">
-      <h2>
+      <h2 id="room-programmes" tabIndex={-1}>
         {t("bangumiHeading")} · {state.queue.length}
       </h2>
       {state.queue.length === 0 && <p className="room-queue-empty">{t("roomQueueEmpty")}</p>}

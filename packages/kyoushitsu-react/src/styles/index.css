@@ -2204,7 +2204,7 @@ a {
     flex: 0 1 auto;
     overflow-y: auto;
   }
-  .room-page:not(.room-cinema) .room-chat-rail > .danmaku-feature {
+  .room-page:not(.room-cinema) .room-rail-panel > .danmaku-feature {
     min-height: 44px;
     flex: 0 1 auto;
     overflow-y: auto;
@@ -2267,7 +2267,7 @@ a {
     flex: 0 1 auto;
     overflow-y: auto;
   }
-  .room-cinema .room-chat-rail > .danmaku-feature {
+  .room-cinema .room-rail-panel > .danmaku-feature {
     min-height: 44px;
     flex: 0 1 auto;
     overflow-y: auto;
@@ -2486,12 +2486,12 @@ a {
   font-weight: 500;
 }
 .room-queue .room-row small {
-  color: var(--color-text-subtle);
+  color: var(--color-text-muted);
   font-size: 11px;
   letter-spacing: 0.02em;
 }
 .room-queue-empty {
-  color: var(--color-text-subtle);
+  color: var(--color-text-muted);
   font-size: 13px;
 }
 
@@ -2604,7 +2604,7 @@ a {
 .room-rail-tabs button[aria-selected="true"] {
   background: var(--color-surface-muted);
   color: var(--color-text);
-  box-shadow: inset 0 0 0 1px var(--color-border);
+  box-shadow: inset 0 -2px var(--color-accent);
 }
 .room-rail-panel {
   display: flex;
@@ -2682,7 +2682,7 @@ a {
   border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-border));
 }
 .room-dock-attendance .room-member-role {
-  color: var(--color-text-subtle);
+  color: var(--color-text-muted);
   font-size: 10px;
   letter-spacing: 0.04em;
 }
@@ -2692,4 +2692,96 @@ a {
 .room-controls-dialog * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-border-strong) transparent;
+}
+
+.room-below-stage {
+  display: contents;
+}
+.room-start-actions {
+  margin-top: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.room-feed {
+  overflow-anchor: none;
+}
+.room-new-messages {
+  align-self: center;
+  margin-bottom: var(--space-2);
+}
+@media (max-width: 850px) {
+  .room-current-empty .room-start-actions {
+    margin-top: var(--space-2);
+  }
+  .room-current-empty .room-start-actions button {
+    padding-inline: var(--space-2);
+  }
+  .room-grid:has(.player-stage) {
+    grid-template-areas: "main" "below";
+    grid-template-rows: auto minmax(260px, 1fr);
+    height: calc(100dvh - 2 * var(--space-3) - env(safe-area-inset-bottom));
+  }
+  .room-grid:has(.player-stage) .room-below-stage {
+    grid-area: below;
+    display: grid;
+    align-content: start;
+    gap: inherit;
+    overflow-y: auto;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .room-grid:has(.player-stage) .room-below-stage > * {
+    grid-area: auto;
+  }
+  .room-grid:has(.player-stage) .room-chat-rail .room-feed {
+    min-height: 64px;
+    max-height: clamp(80px, 16dvh, 180px);
+  }
+  .room-grid:has(.player-stage) .room-chat-panel > h2,
+  .room-grid:has(.player-stage) .room-chat-panel .room-chat-form > label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .room-grid:has(.player-stage) .room-chat-panel .room-chat-form {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .room-grid:has(.player-stage) .room-chat-panel .room-chat-form > :is(input, .room-chat-actions) {
+    grid-column: auto;
+  }
+  .room-chat-panel .room-chat-form button {
+    padding-inline: 8px;
+  }
+  .room-chat-send-error {
+    grid-column: 1 / -1;
+  }
+  .room-page:has(.player-stage) .room-topbar {
+    flex-wrap: nowrap;
+  }
+  .room-page:has(.player-stage) .room-presence-faces li:nth-child(n + 3) {
+    display: none;
+  }
+  .room-grid:has(.player-stage) .room-current > .card-kicker {
+    margin-bottom: 0;
+  }
+  .room-grid:has(.player-stage) .room-current > h2 {
+    margin-bottom: 6px;
+    text-transform: none;
+  }
+  .room-grid:has(.player-stage) .room-chat-rail {
+    gap: 0;
+  }
+  .room-grid:has(.player-stage) .room-feed:empty {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 420px) {
+  .room-current-empty:has(.room-start-actions) .room-projection-mark {
+    display: none;
+  }
 }

@@ -3,17 +3,87 @@ import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { t } from "houkago-kyoushitsu-core/i18n"
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import type { RoomRuntime, RoomState } from "./room-runtime"
+import type { ChatLine, RoomRuntime, RoomState } from "./room-runtime"
 
 export function ChatPanel({
   room,
   state,
+  active,
   composerContainer,
-}: { room: RoomRuntime; state: RoomState; composerContainer?: HTMLElement | null }) {
+}: {
+  room: RoomRuntime
+  state: RoomState
+  active: boolean
+  composerContainer?: HTMLElement | null
+}) {
   const [message, setMessage] = useState("")
   const [sendError, setSendError] = useState("")
+  const feed = useRef<HTMLOListElement>(null)
+  const following = useRef(true)
+  const lastLine = useRef<ChatLine | undefined>(undefined)
+  const anchor = useRef<{ line: ChatLine; offset: number } | null>(null)
+  const [unread, setUnread] = useState(false)
+
+  const showLatest = useCallback(() => {
+    following.current = true
+    anchor.current = null
+    setUnread(false)
+    const list = feed.current
+    if (list?.clientHeight) list.scrollTop = list.scrollHeight
+  }, [])
+
+  function rememberPosition() {
+    const list = feed.current
+    if (!list?.clientHeight) return
+    if (list.scrollHeight - list.scrollTop - list.clientHeight <= 4) {
+      showLatest()
+      return
+    }
+    following.current = false
+    // Runtime retains line objects when the 200-message window rolls forward.
+    const top = list.getBoundingClientRect().top
+    const index = Array.from(list.children).findIndex(
+      (child) => child.getBoundingClientRect().bottom > top,
+    )
+    const line = state.chat[index]
+    const row = list.children[index]
+    if (line && row) anchor.current = { line, offset: row.getBoundingClientRect().top - top }
+  }
+
+  useLayoutEffect(() => {
+    const list = feed.current
+    if (!list) return
+    const latest = state.chat.at(-1)
+    const changed = latest && latest !== lastLine.current
+    lastLine.current = latest
+    if (changed && (!active || !following.current)) {
+      following.current = false
+      setUnread(true)
+    }
+    if (!active) return
+    if (following.current) showLatest()
+    else if (anchor.current) {
+      const { line, offset } = anchor.current
+      const row = list.children[state.chat.indexOf(line)]
+      if (row)
+        list.scrollTop +=
+          row.getBoundingClientRect().top - list.getBoundingClientRect().top - offset
+      else list.scrollTop = 0
+    }
+  }, [active, state.chat, showLatest])
+
+  useLayoutEffect(() => {
+    const list = feed.current
+    if (!list) return
+    const observer = new ResizeObserver(() => {
+      if (following.current && list.clientHeight) showLatest()
+    })
+    observer.observe(list)
+    return () => observer.disconnect()
+  }, [showLatest])
+
   const composing = useRef(false)
   const resetComposition = useCallback(() => {
     composing.current = false
@@ -27,6 +97,7 @@ export function ChatPanel({
     }
     const sent = kind === "danmaku" ? room.danmaku(content) : room.chat(content)
     if (sent) {
+      showLatest()
       setMessage("")
       setSendError("")
     } else {
@@ -90,7 +161,13 @@ export function ChatPanel({
   return (
     <Card className="room-chat-panel">
       <h2>聊天室</h2>
-      <ol className="room-feed" aria-label="聊天室消息">
+      <ol
+        tabIndex={-1}
+        ref={feed}
+        onScroll={rememberPosition}
+        className="room-feed"
+        aria-label="聊天室消息"
+      >
         {state.chat.map((line, index) => (
           <li key={`${line.ts}:${line.senderId}:${index}`}>
             {line.kind === "danmaku" && (
@@ -102,6 +179,17 @@ export function ChatPanel({
           </li>
         ))}
       </ol>
+      {unread && (
+        <Button
+          className="room-new-messages"
+          onClick={() => {
+            showLatest()
+            feed.current?.focus({ preventScroll: true })
+          }}
+        >
+          新消息 ↓
+        </Button>
+      )}
       {composerContainer ? createPortal(composer, composerContainer) : composer}
     </Card>
   )
