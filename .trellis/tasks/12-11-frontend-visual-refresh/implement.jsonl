@@ -11,3 +11,7 @@
 {"file": ".trellis/spec/houkago-kyoushitsu-react/frontend/media-provider-danmaku.md", "reason": "播放器生命周期、授权同步、provider 授权与弹幕 overlay 的现有契约"}
 {"file": ".trellis/spec/houkago-kyoushitsu-core/frontend/index.md", "reason": "核心包规范入口：主题 token 与共享浏览器模块的归属"}
 {"file": ".trellis/tasks/12-11-frontend-visual-refresh/research/design-references.md", "reason": "Anthropic/Linear 参考 token 与适配结论，实施 token 与组件时的直接依据"}
+{"file": ".trellis/spec/trellis-plus/development-principles.md", "reason": "保留业务边界并先复现交互问题"}
+{"file": ".trellis/spec/trellis-plus/continuity.md", "reason": "核对共同观看范围与授权"}
+{"file": ".trellis/spec/trellis-plus/loading.md", "reason": "核对任务上下文"}
+{"file": ".trellis/spec/trellis-plus/preview-console.md", "reason": "预览约定"}

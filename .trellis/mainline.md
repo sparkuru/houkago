@@ -58,6 +58,13 @@
 
 ## Ordered Work
 
+### In progress — [前端视觉体系重构](tasks/12-11-frontend-visual-refresh/prd.md)
+
+After Hours 双表面与三标签侧栏已落地，见[阶段验证](tasks/12-11-frontend-visual-refresh/validation.md)。
+2026-12-12 用户同意将「一起看」操作体验加入原任务（D9、A9–A12）。
+用户随后要求激活并推进。5B 已实现手机分区滚动、聊天跟随、空房引导及共同观看状态，
+双人受控样片回归通过，真机输入法与最终视觉验收待完成。保持 guided，未改会话或协议。
+
 ### Completed repair — dependency security triage (2026-10-22)
 
 The owner requested a task and urgent dependency-vulnerability investigation,

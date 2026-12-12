@@ -101,47 +101,23 @@ primitive → semantic → component 三层，`:root[data-theme="warm-club"]` �
 
 移动端顺序保持 masthead → 邀请 → 入口 → 插画 → footer（视觉契约要求）。
 
-## 6. 部室页（Night）信息架构重想
+## 6. 部室共同观看（2026-12-12 更新，取代原布局草案）
 
-保留全部功能与可访问名称；允许重排 DOM 与区域。目标是一个“放映工作台”：
-
-```
-┌──────────────────────────────────────────────────────────────┐
-│ Topbar: 部室名 · 连接状态 · 出席头像 · 邀请 · 放映模式         │
-├───────────────────────────────────────────┬──────────────────┤
-│ Stage                                      │ Inspector rail   │
-│  ┌─────────────────────────────────────┐   │ [聊天][番組表]   │
-│  │ Player (16:9, danmaku overlay)       │   │ [出席][房间]     │
-│  │  · floating chrome on hover/focus   │   │                  │
-│  │  · danmaku settings popover         │   │  panel content   │
-│  └─────────────────────────────────────┘   │  ...             │
-│  Now playing: 标题 · 来源 · 队列位置        │                  │
-│  Transport: play/pause · seek · rate · vol  │  Composer dock   │
-│                                             │                  │
-├───────────────────────────────────────────┴──────────────────┤
-│ Up-next strip: 番組表横向缩略（可折叠）                          │
-└──────────────────────────────────────────────────────────────┘
-```
-
-- **Inspector rail**：Linear 式分段标签。默认“聊天”；“番組表”“出席”“房间”
-  （治理/来源/设置）按需切换。聊天与弹幕设置不再与出席卡片纵向堆叠。
-- **Composer**：固定在聊天面板底部；弹幕开关与发送是两个明确动作，
-  沿用现有共享输入框语义。
-- **Queue**：默认作为 stage 下方可折叠的 up-next strip；展开后为完整番組表
-  （含来源选择与操作）。房主/成员权限逻辑不变。
-- **Governance / Sources**：进入 Inspector 的“房间”标签，使用 dialog/sheet
-  在窄屏呈现；保留全部表单、按钮与可访问名称。
-- **Danmaku**：设置从播放器 chrome 的 popover 进入；overlay 仍挂在 stage。
-- **放映模式（cinema）**：隐藏外框但保留交流与 `+` 菜单；全屏（fullscreen）
-  按既有契约隐藏外部菜单，仅保留播放器内浮层。
-- **Speed dial `+`**：保留自由摆放、视口/safe-area 约束与现有菜单项，
-  视觉改为 Night 药丸/面板。
-
-移动端（< 960px）：
-
-- Stage 全宽置顶，下方为分段标签内容区；Composer 固定底部并避让 safe-area。
-- Inspector 以底部 sheet 呈现，可拖拽高度（如成本过高，用固定 70dvh）。
-- 队列 strip 可折叠；所有操作保持 44×44 最小触控目标。
+- 桌面沿用 Stage C。播放器下方保留番組表与来源，右栏为交流（默认）、弹幕、出席。
+  面板保持挂载。治理、复制链接和返回沿用可自由摆放的 `+`。放映模式保留交流和菜单，
+  全屏沿用播放器内浮层和同一个输入框，退出后恢复原面板与草稿。
+- 手机以当前 850px 及以下布局为起点。让播放器留在顶部，下方内容独立滚动，
+  交流输入区贴近可见底部并避让安全区。保留弹幕设置和番組表入口，不重复挂载播放器或表单。
+  短横屏或键盘占用过高时允许收缩观看区，避免输入被挡或出现无法滚出的区域。
+  暂缓可拖拽底部面板。保留 44×44px 操作目标、键盘焦点和减弱动效。
+- 聊天按新消息到达前的滚动位置判断是否跟随。上翻或面板隐藏时保留阅读位置，
+  新消息累积为一个「新消息 ↓」入口，返回底部后清除。处理 200 条记录轮换，
+  避免旧消息移除时跳读。本人成功发送后跟随，失败保留草稿，不自动滚动整页。
+- 空队列且无当前影片时，按现有权限复用添加来源、复制链接及失败回退流程。
+  已有待播节目时引导查看番組表。等待审批和断连优先呈现真实状态。
+- 事件反馈先核实数据。当前 RoomRuntime 在 SHINKOU 分支只保存播放状态与时间，
+  无法据此显示操作者。只对可靠变化给出简短提示，首次快照、重连、周期同步及追赶
+  不作为他人操作。避免重复已有消息或遮挡字幕。需要改变会话或协议的部分另议。
 
 ## 7. 组件清单
 
@@ -149,7 +125,7 @@ primitive → semantic → component 三层，`:root[data-theme="warm-club"]` �
 
 - 保留/重做：`button`（primary/secondary/ghost/danger/icon，Day/Night 自适应）、
   `input`、`label`、`card`（→ `panel` 语义）、`alert`。
-- 新增：`tabs`/`segmented`、`dialog`、`sheet`、`popover`、`tooltip`、
+- 按实际复用需要选用：`tabs`/`segmented`、`dialog`、`sheet`、`popover`、`tooltip`、
   `avatar`、`badge`、`separator`、`scroll-area`、`empty-state`。
 - 所有原语从 `data-surface="day|night"` 或父级 class 派生颜色，不写死十六进制。
 - `class-variance-authority` 继续使用；变体集中在原语文件。
@@ -161,7 +137,7 @@ primitive → semantic → component 三层，`:root[data-theme="warm-club"]` �
 - 允许修改：TSX 结构、className、CSS、ui 原语；必要处可拆分展示组件。
 - 可访问名称与 `data-testid` 尽量保持；若结构确实需要调整，
   e2e 选择器只做等价更新，并逐条说明原因；禁止削弱断言。
-- 现有 8 个 Playwright 项目（desktop/phone 等）继续全量运行。
+- 配置内 Playwright 项目（desktop/phone 等）继续全量运行。
 
 ## 9. 兼容、回滚与风险
 
@@ -170,15 +146,12 @@ primitive → semantic → component 三层，`:root[data-theme="warm-club"]` �
 - 旧 token 别名保留到最后一阶段，避免中途大面积断色。
 - 风险：`index.css` 2300 行、`player-stage.tsx` 759 行、e2e 5000 行。
   对策：先建新体系并逐区替换，不做一次性大爆炸；每阶段跑受影响测试。
-- 视觉合同更新：`.trellis/spec/trellis-plus/visual-experience.md` 目前固定
-  Warm Club 方向，本任务获批后需按新方向更新（Phase 3.3）。
+- 视觉合同更新：`.trellis/spec/trellis-plus/visual-experience.md` 已采用 After Hours。
 
 ## 10. 执行检查点（2026-12-11）
 
 - Stage A/B 已落地：双表面 token、UI 原语、入口/身份 Day 面、部室 Night 视觉与
   局部组件结构（presence 摘要、出席药丸、面板/对话框/速拨样式）。
 - 全量自动化门禁通过（见 `validation.md`）。
-- Stage C（部室信息架构全面重想）暂缓：完整的 inspector/tab 重排会影响约
-  1600 行布局 e2e，且需要在 Stage B 视觉确认后再决定是否值得。当前实现保留了
-  已验收的布局骨架，只重做视觉与组件结构。
-- 下一步待定：视觉确认后继续 Stage C，或先提交当前成果。
+- Stage C 已完成三标签侧栏，详见 validation.md 追加记录。上述验证仅覆盖原阶段。
+- 2026-12-12 新增 A9–A12，首轮实现与验证见 validation.md 阶段 5B，真机验收待完成。

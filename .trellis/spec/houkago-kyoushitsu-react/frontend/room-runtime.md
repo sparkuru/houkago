@@ -271,19 +271,20 @@ Correct: use `host || canPlaylist` for single-item deletion, regardless of
   wrapping action shelf. The floating room launcher must not reserve an in-flow
   column. Render it through a `document.body` portal so its stacking and
   viewport position are independent of the room grid.
-- Compose the right room dock in this order: attendance roster,
-  `DanmakuFeature` source/settings, then `ChatPanel`. In normal rooms at 1200px
-  and wider, fix the whole dock to the viewport's right edge and reserve a
-  matching page lane. In cinema mode, fix it at 851px and wider. Keep the
-  attendance and danmaku sections above chat; let expanded danmaku settings
-  scroll within the dock and chat history scroll within its card. ChatPanel
-  fills the remaining vertical space below the roster and settings and its
-  composer sits at the inner bottom. A full-height outer surface with unused
-  space below a capped chat card does not satisfy this layout contract.
+- Keep three mounted tab panels in the right dock, 交流 (default), 弹幕 and 出席.
+  Hide inactive panels without resetting the composer, settings or membership.
+  Pin the dock to its reserved right lane from 1200px in normal mode and
+  851px in cinema. Active chat fills the space under the tabs, with its
+  composer at the bottom and history scrolling internally. Follow new lines
+  only at the end. Preserve a surviving visible line across the 200-line
+  window rollover, and offer a return to latest when reading history.
   Below those breakpoints, keep the dock in the room sidebar; the unified
   video-source controls, including the Baidu provider, belong inside `QueuePanel`'s lower
   番组表 section rather than as a separate middle-column panel. On phones the
-  sidebar still follows the main content and precedes the queue.
+  sidebar still follows the main content and precedes the queue. At widths
+  up to 850px with a mounted player, scroll these two sections together below
+  the stage. Keep controls reachable in short viewports. Empty rooms offer
+  a permission-aware source or queue shortcut and the existing invite flow.
 - Keep one composer in `ChatPanel` with two independent send buttons in the
   order `弹幕`, `发送`. The first calls `room.danmaku(content)` and the second
   calls `room.chat(content)`; both use the existing `chat` permission and

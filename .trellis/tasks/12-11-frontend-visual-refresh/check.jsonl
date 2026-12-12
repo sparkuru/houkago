@@ -8,3 +8,8 @@
 {"file": ".trellis/spec/houkago-kyoushitsu-react/frontend/room-runtime.md", "reason": "检查房间行为契约未被 UI 重构破坏"}
 {"file": ".trellis/spec/houkago-kyoushitsu-react/frontend/media-provider-danmaku.md", "reason": "检查播放器、provider 与弹幕挂点未被重构破坏"}
 {"file": ".trellis/tasks/12-11-frontend-visual-refresh/research/design-references.md", "reason": "对照参考 token 与适配结论检查最终视觉体系"}
+{"file": ".trellis/spec/trellis-plus/development-principles.md", "reason": "保留业务边界并先复现交互问题"}
+{"file": ".trellis/spec/trellis-plus/continuity.md", "reason": "核对共同观看范围与授权"}
+{"file": ".trellis/spec/trellis-plus/loading.md", "reason": "核对任务上下文"}
+{"file": ".trellis/spec/trellis-plus/development.md", "reason": "项目验证环境"}
+{"file": ".trellis/spec/trellis-plus/preview-console.md", "reason": "预览约定"}
